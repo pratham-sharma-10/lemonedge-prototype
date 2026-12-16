@@ -1,26 +1,67 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-brand: #fac90f;
+  --color-brand-light: #fadb46;
+  --color-brand-soft: #fdf4cf;
+  --color-ink: #0b0b0c;
+  --color-ink-soft: #4a4a4d;
+  --color-ink-muted: #6b6b6f;
+  --color-surface: #f6f6f4;
+  --color-line: #e7e5e0;
+  --color-info: #3898ec;
+  --color-info-ink: #1d6fb8;
+  --color-success: #3f7d58;
+  --color-success-soft: #e8f2ec;
+  --color-warning: #9a6a12;
+  --color-warning-soft: #fbf1dc;
+  --color-danger: #a8402e;
+  --color-danger-soft: #f8e7e3;
+  --radius-card: 10px;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keyboard focus: a clear, on-brand ring everywhere. */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-brand-light);
+  color: var(--color-ink);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #fff;
+  }
+  @page {
+    margin: 14mm;
+  }
+}
+
+.print-only {
+  display: none;
 }
