@@ -19,7 +19,7 @@ import { addDays } from "./utils";
 import { toDinnerLite, toGuestLite } from "./lite";
 
 export const STORAGE_KEY = "close-table:v1";
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 const approvedAt = (iso: string): ApprovalStatus => ({ state: "approved", approvedAt: iso, approvedBy: "Pratham" });
 
@@ -214,6 +214,8 @@ export function sampleDinner(): Dinner {
       plan: approvedAt("2027-02-24T15:05:00.000Z"),
       venue: approvedAt("2027-02-26T17:20:00.000Z"),
       guests: approvedAt("2027-03-03T16:40:00.000Z"),
+      seating: approvedAt("2027-04-19T15:10:00.000Z"),
+      ops: approvedAt("2027-04-21T18:30:00.000Z"),
     },
     createdAt: "2027-02-20T14:00:00.000Z",
   };
@@ -249,7 +251,7 @@ export function sampleWorkspace(): Workspace {
   const invited = guests.filter((g) => g.status !== "Shortlisted");
   const peers = guests.filter((g) => g.status === "Attended" || g.status === "Accepted").slice(0, 3);
   const drafts = fallbackInviteDrafts({ dinner: lite, guests: invited.map(toGuestLite), confirmedPeers: peers.map((p) => ({ id: p.id, name: p.name, title: p.title, firm: p.firm })) });
-  // Guest one-pagers for accepted guests (6 approved, 3 drafts waiting).
+  // Guest one-pagers for accepted guests (all approved before the dinner).
   const accepted = guests.filter((g) => g.status === "Attended" || g.status === "Accepted");
   const briefs = fallbackGuestBriefs({ dinner: lite, guests: accepted.map(toGuestLite) });
   guests = guests.map((g) => {
@@ -260,7 +262,7 @@ export function sampleWorkspace(): Workspace {
       ...g,
       inviteDraft: d ? { subject: d.subject, body: d.body, source: "template", approval: approvedAt("2027-03-04T14:10:00.000Z") } : undefined,
       brief: b
-        ? { summary: b.summary, whyTheyMatter: b.whyTheyMatter, signals: b.signals, conversationStarter: b.conversationStarter, source: "template", approval: bIdx < 6 ? approvedAt("2027-04-19T16:00:00.000Z") : { state: "draft" } }
+        ? { summary: b.summary, whyTheyMatter: b.whyTheyMatter, signals: b.signals, conversationStarter: b.conversationStarter, source: "template", approval: approvedAt(bIdx < 6 ? "2027-04-19T16:00:00.000Z" : "2027-04-20T10:15:00.000Z") }
         : undefined,
     };
   });
@@ -285,7 +287,7 @@ export function sampleWorkspace(): Workspace {
   };
   ws.seats = autoSeat(ws);
 
-  // Follow-ups for attendees (5 approved, 4 drafts waiting).
+  // Follow-ups for attendees: 2 approved and done, 7 drafts waiting for approval.
   const attended = guests.filter((g) => g.status === "Attended");
   const fu = fallbackFollowUps({ dinner: lite, notes: SAMPLE_NOTES, guests: attended.map(toGuestLite), allGuests: guests.map(toGuestLite) });
   ws.followUps = fu.followUps.map((f, i) => ({
@@ -294,7 +296,7 @@ export function sampleWorkspace(): Workspace {
     dueDate: addDays(dinner.date, f.owner === "Sales" ? 7 : 14),
     done: i < 2,
     source: "template",
-    approval: i < 5 ? approvedAt("2027-04-23T15:30:00.000Z") : { state: "draft" },
+    approval: i < 2 ? approvedAt("2027-04-23T15:30:00.000Z") : { state: "draft" },
   }));
   return ws;
 }

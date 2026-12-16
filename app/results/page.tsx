@@ -136,7 +136,7 @@ export default function ResultsPage() {
                   <li key={g.id} className="py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{g.name}</span>
-                      <RoleBadge role={g.mixRole} />
+                      <RoleBadge role={g.mixRole} relationship={g.relationship} />
                     </div>
                     <p className="text-xs text-ink-muted">
                       {g.title}, {g.firm} · {g.status}
@@ -192,7 +192,7 @@ export default function ResultsPage() {
                         <td className="py-2.5 pr-3">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold">{g.name}</span>
-                            <RoleBadge role={g.mixRole} />
+                            <RoleBadge role={g.mixRole} relationship={g.relationship} />
                           </div>
                           <span className="text-xs text-ink-muted">
                             {g.title}, {g.firm}

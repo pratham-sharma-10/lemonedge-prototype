@@ -28,7 +28,7 @@ export default function OverviewPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Plan the room. Fill the next one.</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight md:text-[30px]">{d.name || "Untitled dinner"}</h1>
+          <h1 className="headline-dot mt-2 text-[28px] font-extrabold leading-tight tracking-tight md:text-[36px]">{d.name || "Untitled dinner"}</h1>
           <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">One executive dinner, end to end: topic and guests, seating and logistics, then the conversation turned into content, follow-up and pipeline.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -49,6 +49,25 @@ export default function OverviewPage() {
         </div>
       </div>
 
+      {m.meetings > 0 || m.pipeline > 0 ? (
+        <Link
+          href="/results"
+          className="group grid grid-cols-2 gap-x-4 gap-y-4 rounded-[10px] bg-ink px-5 py-5 text-white sm:grid-cols-[repeat(4,minmax(0,1fr))_auto] sm:items-center"
+          aria-label={`Results: ${money(m.budgetUsed)} spent, ${m.attended} attended, ${m.meetings} meetings, ${money(m.pipeline)} pipeline. Open full results.`}
+        >
+          <RoiFigure label="Spent" value={money(m.budgetUsed, { compact: true })} />
+          <RoiFigure label="Attended" value={String(m.attended)} />
+          <RoiFigure label="Meetings in 30 days" value={String(m.meetings)} />
+          <RoiFigure label="Pipeline influenced" value={money(m.pipeline, { compact: true })} />
+          <div className="col-span-2 flex items-center justify-between gap-3 border-t border-white/15 pt-4 sm:col-span-1 sm:block sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+            <p className="tabular text-3xl font-extrabold leading-none text-brand md:text-4xl">{m.budgetUsed ? `${Math.round(m.pipeline / m.budgetUsed)}x` : "n/a"}</p>
+            <p className="flex items-center gap-1 text-xs font-medium text-white/70 sm:mt-1.5">
+              pipeline per dollar <ArrowRight aria-hidden className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+            </p>
+          </div>
+        </Link>
+      ) : null}
+
       {warning ? (
         <Notice tone="warning" icon={<TriangleAlert aria-hidden />}>
           <strong>Quarter-end window.</strong> {warning}{" "}
@@ -60,10 +79,10 @@ export default function OverviewPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <Card className="flex flex-col overflow-hidden">
-          <div className="bg-ink px-5 py-5 text-white">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">Off the record · Invitation only</p>
+          <div className="bg-brand px-5 py-5 text-ink">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink/75">Off the record · Invitation only</p>
             <p className="mt-2 text-lg font-semibold leading-snug md:text-xl">{d.sharpened?.approval.state === "approved" ? d.sharpened.title : d.topic || "No topic yet"}</p>
-            {d.sharpened?.approval.state === "approved" && d.topic ? <p className="mt-1 text-sm text-white/70">Topic: {d.topic}</p> : null}
+            {d.sharpened?.approval.state === "approved" && d.topic ? <p className="mt-1 text-sm text-ink/75">Topic: {d.topic}</p> : null}
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-5 text-sm sm:grid-cols-3">
             <Info icon={<CalendarDays aria-hidden />} label="Date">
@@ -160,6 +179,15 @@ export default function OverviewPage() {
         </div>
         {d.id === "dinner-vol-1" ? <p className="mt-3 text-xs text-ink-muted">The sample dinner is shown across its full lifecycle, including post-dinner notes and results, so every step has something to look at.</p> : null}
       </section>
+    </div>
+  );
+}
+
+function RoiFigure({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">{label}</p>
+      <p className="tabular mt-1 text-2xl font-bold leading-none">{value}</p>
     </div>
   );
 }

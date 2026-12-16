@@ -2,7 +2,7 @@
 import type { AIFeature, AIResponse } from "./ai-contracts";
 import type { ApprovalStatus, StepId, Workspace } from "./types";
 import { updateWorkspace } from "./store";
-import { approvedNow, draftApproval } from "./utils";
+import { approvedNow, draftApproval, isPreview } from "./utils";
 
 function setApprovalByKey(ws: Workspace, key: string, value: ApprovalStatus) {
   const [kind, id] = key.split(":");
@@ -47,6 +47,11 @@ export function setStepApproval(step: StepId, approved: boolean) {
  * template in the browser so the user never sees a broken state.
  */
 export async function callAI<I, O>(feature: AIFeature, input: I, fallback: (input: I) => O): Promise<AIResponse<O>> {
+  if (isPreview()) {
+    // Preview build has no server: same template output the app gives without an API key.
+    await new Promise((r) => setTimeout(r, 500));
+    return { data: fallback(input), source: "template" };
+  }
   try {
     const res = await fetch(`/api/ai/${feature}`, {
       method: "POST",

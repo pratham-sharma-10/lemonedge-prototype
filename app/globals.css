@@ -7,7 +7,7 @@
   --color-ink: #0b0b0c;
   --color-ink-soft: #4a4a4d;
   --color-ink-muted: #6b6b6f;
-  --color-surface: #f6f6f4;
+  --color-surface: #f7f5ef;
   --color-line: #e7e5e0;
   --color-info: #3898ec;
   --color-info-ink: #1d6fb8;
@@ -64,4 +64,21 @@ body {
 
 .print-only {
   display: none;
+}
+
+/* LemonEdge-style yellow circle behind a headline's first letter. */
+.headline-dot {
+  position: relative;
+  isolation: isolate;
+}
+.headline-dot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -0.34em;
+  top: -0.22em;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 9999px;
+  background: var(--color-brand);
 }

@@ -219,7 +219,7 @@ function BriefCard({ g }: { g: Guest }) {
             {g.title}, {g.firm}
           </p>
         </div>
-        <RoleBadge role={g.mixRole} />
+        <RoleBadge role={g.mixRole} relationship={g.relationship} />
       </div>
       {b ? (
         <>

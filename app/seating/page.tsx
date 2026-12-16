@@ -9,7 +9,7 @@ import { useToast } from "@/components/toast";
 import { useWs } from "@/lib/use-ws";
 import { updateWorkspace } from "@/lib/store";
 import { HOST, autoSeat, normalizeSeats, seatPerson, seatReason, seatedGuestPool, type SeatPerson } from "@/lib/seating";
-import { cn, firstName, formatDate, formatTime, initials } from "@/lib/utils";
+import { cn, firstName, formatDate, formatTime, initials, isPreview } from "@/lib/utils";
 import type { Seat, Workspace } from "@/lib/types";
 
 function seatStyle(p: SeatPerson | null) {
@@ -109,7 +109,7 @@ export default function SeatingPage() {
           >
             <Eraser aria-hidden /> Clear guests
           </Button>
-          <Button variant="ghost" onClick={() => window.print()} disabled={!guestSeats}>
+          <Button variant="ghost" onClick={() => (isPreview() ? toast("Printing is off in this preview. Run the app locally to print name cards.", "info") : window.print())} disabled={!guestSeats}>
             <Printer aria-hidden /> Print name cards
           </Button>
           <div className="w-full sm:ml-auto sm:w-auto">

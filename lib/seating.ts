@@ -253,7 +253,7 @@ export function seatReason(ws: Workspace, seats: Seat[], position: number): { te
       const c = clientNbs[0]!;
       const cg = byId.get(c);
       const theme = cg ? sharedTheme(g, cg) : undefined;
-      const who = c === HOST ? `${name(c)}, the host,` : `${name(c)}, a happy client`;
+      const who = c === HOST ? `${name(c)}, the host,` : `${name(c)}, ${cg?.relationship === "Partner" ? "a trusted partner" : "a happy client"}`;
       parts.push(theme ? `Next to ${who} who has worked through ${theme}.` : `Next to ${who} who can talk peer to peer.`);
     } else if (role === "Prospect") {
       warnings.push("No happy client alongside. Swap so a client sits next to them.");
@@ -267,9 +267,10 @@ export function seatReason(ws: Workspace, seats: Seat[], position: number): { te
     if (prospectNbs.length) {
       const pg = byId.get(prospectNbs[0]!)!;
       const theme = sharedTheme(g, pg);
-      parts.push(theme ? `Happy client beside ${name(pg.id)} to share how they handled ${theme}.` : `Happy client beside ${name(pg.id)} to share their experience first-hand.`);
+      const label = g.relationship === "Partner" ? "Trusted partner" : "Happy client";
+      parts.push(theme ? `${label} beside ${name(pg.id)} to share how they handled ${theme}.` : `${label} beside ${name(pg.id)} to share their experience first-hand.`);
     } else {
-      parts.push("Happy client; no prospect alongside yet, so this seat could work harder.");
+      parts.push(`${g.relationship === "Partner" ? "Trusted partner" : "Happy client"}; no prospect alongside yet, so this seat could work harder.`);
     }
   }
   const nbGuests = [left, right].map((o) => (o ? byId.get(o) : undefined)).filter(Boolean) as Guest[];

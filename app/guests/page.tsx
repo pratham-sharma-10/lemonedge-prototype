@@ -129,7 +129,9 @@ export default function GuestsPage() {
         >
           <Users aria-hidden /> Use sample list
         </Button>
-        <Button variant="ghost" onClick={() => downloadFile("close-table-guest-template.csv", csvTemplate(), "text/csv;charset=utf-8")}>
+        <Button variant="ghost" onClick={() => {
+            if (downloadFile("close-table-guest-template.csv", csvTemplate(), "text/csv;charset=utf-8") === "copied") toast("CSV template copied. Downloads are off in this preview.");
+          }}>
           <Download aria-hidden /> CSV template
         </Button>
         <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">

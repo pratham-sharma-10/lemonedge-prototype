@@ -20,7 +20,7 @@ const STATUS_STYLE: Record<GuestStatus, string> = {
   Waitlist: "bg-warning-soft text-warning",
 };
 
-export function RoleBadge({ role }: { role?: MixRole }) {
+export function RoleBadge({ role, relationship }: { role?: MixRole; relationship?: Guest["relationship"] }) {
   if (!role) return null;
   if (role === "Magnet")
     return (
@@ -28,7 +28,7 @@ export function RoleBadge({ role }: { role?: MixRole }) {
         <Star aria-hidden /> Magnet
       </Badge>
     );
-  if (role === "Client") return <Badge variant="success">Client voice</Badge>;
+  if (role === "Client") return <Badge variant="success">{relationship === "Partner" ? "Partner voice" : "Client voice"}</Badge>;
   return <Badge variant="outline">Prospect</Badge>;
 }
 
@@ -197,7 +197,7 @@ export function GuestList({ guests }: { guests: Guest[] }) {
                 ) : null}
               </div>
               <div className="flex items-center gap-2 lg:block">
-                <RoleBadge role={g.mixRole} />
+                <RoleBadge role={g.mixRole} relationship={g.relationship} />
               </div>
               <div className="flex items-center gap-2">
                 <StatusSelect g={g} />

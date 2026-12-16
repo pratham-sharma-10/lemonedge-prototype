@@ -17,7 +17,7 @@ export function PageHeader({ title, description, step, ws, children }: { title: 
     <div className="mb-6 flex flex-col gap-4 border-b border-line pb-5 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {idx >= 0 ? <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Step {idx + 1} of 6</p> : null}
-        <h1 className="text-2xl font-bold tracking-tight text-ink md:text-[28px]">{title}</h1>
+        <h1 className="headline-dot text-2xl font-extrabold tracking-tight text-ink md:text-[30px]">{title}</h1>
         {description ? <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{description}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">

@@ -14,7 +14,7 @@ The rule everywhere: **AI drafts, a human approves.** Nothing is marked ready to
 
 The app opens on a pre-loaded sample: *The Close Table, Vol. 1: Getting quarter-end close from weeks to days*. Thursday 22 April 2027, 7:00pm, New York, 12 seats, $9,000, hosted by a client CFO. No typing needed.
 
-1. **Overview (10s).** "One dinner, six steps. The header shows 7 drafts waiting for approval: AI writes, I approve. Key numbers at the bottom: 21 invited, 9 attended, 4 meetings, $690K pipeline."
+1. **Overview (10s).** "One dinner, six steps. The black strip up top is the point: $8.8K spent, 4 meetings, $690K pipeline, 78x per dollar. The header shows 7 follow-ups the AI drafted, waiting for my approval."
 2. **Guests (15s).** "Every guest gets a fit score out of 100 with the reason. Click a score for the breakdown. The recommended mix is 2 to 3 happy clients, 6 to 7 prospects and 1 to 2 magnets. Invite about 20 to seat 12. Invites are drafted in the host's voice, and nothing goes out until I approve it."
 3. **Seating (10s).** "Auto-seat follows the rules: host at the head, magnets beside the host, every prospect next to a happy client, LemonEdge spread out, never two people from the same firm side by side. Click any seat for *why here*. Drag to swap."
 4. **After the dinner (15s).** "The dinner is off the record, so these are my own notes. One click: LinkedIn post, X thread, three video hooks and a quote request for the host. No guest or firm names, checked in code. Then a follow-up per attendee, owned by Sales, Marketing or the host, offering a guide or an intro, never a demo."
@@ -59,9 +59,9 @@ npm run build && npm start
 
 If a live call fails (bad key, timeout, network), the route falls back to the template for that feature and shows a short, friendly notice. Raw errors are never shown.
 
-## Optional logo
+## Logo and look
 
-The app does not download or hotlink any LemonEdge logo. If you have permission to use it, put a file at `public/brand/lemonedge-logo.png` and it appears in the header next to "Prepared for". Otherwise the header shows the text "LemonEdge".
+The LemonEdge logo in `public/brand/lemonedge-logo.png` was supplied by me (Pratham) for this concept; the app never downloads or hotlinks it. If the file is removed, the header falls back to the text "Close Table, Prepared for LemonEdge". The styling follows the LemonEdge site: yellow pill buttons with a small accent dot, a yellow circle behind each page title's first letter, yellow blocks with black text and warm cream panels. Close Table stays the product name, and the footer on every page says it is a personal concept, not an official LemonEdge product.
 
 ---
 
@@ -142,7 +142,7 @@ All under `app/api/ai/*`, each with a zod schema for structured output and a det
 
 - **"12 seats" means the whole table.** The host and LemonEdge attendees sit at it too. With 2 LemonEdge seats that leaves 9 guest seats, which is why the sample has 9 attendees. The recommended mix and the "invite about 20" target scale from the guest seats.
 - **The host counts as a client.** The sample seats 3 client voices (2 guests plus the host), 1 magnet and 5 prospects, which fits "2 to 3 clients, 6 to 7 prospects, 1 to 2 magnets" at a 12-seat table.
-- **The sample shows a finished dinner.** Vol. 1 is pre-filled through results so every screen has something to show. 7 drafts are left unapproved on purpose (3 one-pagers, 4 follow-ups) so the approvals counter is live. The content pack is not pre-generated so *Generate* is the moment in the demo.
+- **The sample shows a finished dinner.** Vol. 1 is pre-filled through results so every screen has something to show. Steps 1 to 5 are approved, and 7 post-dinner follow-ups are left as drafts on purpose so the approvals counter is live. The content pack is not pre-generated so *Generate* is the moment in the demo.
 - **Scoring is rules-based and transparent.** Six factors (seniority 25, firm type 15, AUM 15, signals 20, topic fit 15, relationship 10). Live AI can rescore, but must return the same six-factor breakdown so the "why" stays explainable.
 - **Seating is a deterministic search,** not AI. Magnets are pinned beside the host; then a pairwise-swap search with fixed restarts minimises penalties (same firm adjacent, LemonEdge adjacent, prospect without a client neighbour, same firm type adjacent). Same input, same table.
 - **Content rules are enforced in code, not just in the prompt.** After generation, guest names, surnames, firm names, fund sizes and fund numbers are stripped, em dashes and emojis removed, X posts numbered and clamped to 280 characters, LinkedIn clamped to 1,300. Checks are shown under each piece and re-run when you edit.

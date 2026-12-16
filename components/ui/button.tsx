@@ -22,6 +22,13 @@ export const buttonVariants = cva(
         icon: "size-9",
       },
     },
+    compoundVariants: [
+      {
+        variant: "primary",
+        size: ["md", "lg"],
+        class: "relative before:pointer-events-none before:absolute before:-left-2 before:-top-1.5 before:size-2 before:rounded-full before:bg-brand before:content-['']",
+      },
+    ],
     defaultVariants: { variant: "primary", size: "md" },
   },
 );

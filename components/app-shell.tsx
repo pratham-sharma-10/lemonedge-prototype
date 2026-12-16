@@ -40,7 +40,20 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Wordmark({ hasLogo }: { hasLogo: boolean }) {
+function Wordmark({ hasLogo, logoSrc }: { hasLogo: boolean; logoSrc: string }) {
+  if (hasLogo) {
+    return (
+      <Link href="/" className="flex min-w-0 items-center gap-3 rounded-md" aria-label="Close Table, prepared for LemonEdge, overview">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoSrc} alt="LemonEdge" className="h-[18px] w-auto shrink-0 sm:h-[22px]" />
+        <span aria-hidden className="h-7 w-px shrink-0 bg-line" />
+        <span className="flex min-w-0 flex-col leading-none">
+          <span className="truncate text-[15px] font-bold tracking-tight text-ink sm:text-[17px]">Close Table</span>
+          <span className="mt-1 hidden truncate text-[11px] font-medium text-ink-muted sm:block">Dinner planner concept</span>
+        </span>
+      </Link>
+    );
+  }
   return (
     <Link href="/" className="flex min-w-0 items-center gap-2.5 rounded-md" aria-label="Close Table, overview">
       <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-brand">
@@ -94,8 +107,8 @@ function ExportMenu({ ws }: { ws: Workspace | null }) {
         <DropdownMenuItem
           onSelect={() => {
             if (!ws) return;
-            downloadFile(`${slugify(ws.dinner.name)}-guest-list.csv`, guestListCsv(ws), "text/csv;charset=utf-8");
-            toast("Guest list downloaded as CSV");
+            const r = downloadFile(`${slugify(ws.dinner.name)}-guest-list.csv`, guestListCsv(ws), "text/csv;charset=utf-8");
+            toast(r === "copied" ? "Guest list copied as CSV. Downloads are off in this preview." : "Guest list downloaded as CSV");
           }}
         >
           <FileSpreadsheet aria-hidden /> Guest list (CSV)
@@ -103,8 +116,8 @@ function ExportMenu({ ws }: { ws: Workspace | null }) {
         <DropdownMenuItem
           onSelect={() => {
             if (!ws) return;
-            downloadFile(`${slugify(ws.dinner.name)}-content-pack.md`, contentPackMarkdown(ws), "text/markdown;charset=utf-8");
-            toast("Content pack downloaded as Markdown");
+            const r = downloadFile(`${slugify(ws.dinner.name)}-content-pack.md`, contentPackMarkdown(ws), "text/markdown;charset=utf-8");
+            toast(r === "copied" ? "Content pack copied as Markdown. Downloads are off in this preview." : "Content pack downloaded as Markdown");
           }}
         >
           <FileText aria-hidden /> Content pack (Markdown)
@@ -266,7 +279,7 @@ function PageSkeleton() {
   );
 }
 
-function ShellInner({ hasLogo, children }: { hasLogo: boolean; children: React.ReactNode }) {
+function ShellInner({ hasLogo, logoSrc, children }: { hasLogo: boolean; logoSrc: string; children: React.ReactNode }) {
   const state = useAppState();
   const ws = state ? state.workspaces[state.activeId] ?? null : null;
   const pathname = usePathname();
@@ -280,7 +293,7 @@ function ShellInner({ hasLogo, children }: { hasLogo: boolean; children: React.R
       </a>
       <header className="no-print sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
         <div className="flex h-16 items-center gap-3 px-4 lg:px-6">
-          <Wordmark hasLogo={hasLogo} />
+          <Wordmark hasLogo={hasLogo} logoSrc={logoSrc} />
           <div className="ml-auto flex items-center gap-2">
             <DinnerSwitcher state={state} className="hidden md:flex" />
             <AIBadge className="hidden sm:inline-flex" />
@@ -351,10 +364,10 @@ function ShellInner({ hasLogo, children }: { hasLogo: boolean; children: React.R
   );
 }
 
-export function AppShell({ hasLogo, children }: { hasLogo: boolean; children: React.ReactNode }) {
+export function AppShell({ hasLogo, logoSrc = "/brand/lemonedge-logo.png", children }: { hasLogo: boolean; logoSrc?: string; children: React.ReactNode }) {
   return (
     <ToastProvider>
-      <ShellInner hasLogo={hasLogo}>{children}</ShellInner>
+      <ShellInner hasLogo={hasLogo} logoSrc={logoSrc}>{children}</ShellInner>
     </ToastProvider>
   );
 }

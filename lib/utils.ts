@@ -141,7 +141,17 @@ export function initials(name: string) {
     .join("");
 }
 
-export function downloadFile(filename: string, content: string, mime: string) {
+/** True inside the single-file preview build, where downloads and printing are blocked. */
+export function isPreview() {
+  return typeof window !== "undefined" && (window as unknown as { __CLOSE_TABLE_PREVIEW__?: boolean }).__CLOSE_TABLE_PREVIEW__ === true;
+}
+
+/** Saves a file. In the preview build, where downloads are blocked, copies the text instead. */
+export function downloadFile(filename: string, content: string, mime: string): "downloaded" | "copied" {
+  if (isPreview()) {
+    void copyText(content);
+    return "copied";
+  }
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -151,6 +161,7 @@ export function downloadFile(filename: string, content: string, mime: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return "downloaded";
 }
 
 export async function copyText(text: string) {

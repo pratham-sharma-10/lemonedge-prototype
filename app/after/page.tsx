@@ -429,7 +429,7 @@ function FollowUpCard({ f, index, g, overdue }: { f: FollowUp; index: number; g?
             </p>
           ) : null}
         </div>
-        <RoleBadge role={g?.mixRole} />
+        <RoleBadge role={g?.mixRole} relationship={g?.relationship} />
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <SourceBadge source={f.source} />
