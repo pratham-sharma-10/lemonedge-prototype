@@ -23,6 +23,7 @@ import { rulesScore, roomRole } from "./scoring";
 import { enforcePackRules, sanitizePublic, stripDashes } from "./content-rules";
 import { firstName, formatDate, formatTime, money, parseDate } from "./utils";
 import { sharedTheme } from "./seating";
+import { allInCost } from "./v2";
 
 const asGuest = (g: GuestLite): Guest => ({
   ...g,
@@ -71,12 +72,13 @@ export function scoreVenue(v: Venue, seats: number, budget: number) {
   else if (v.capacity <= seats * 1.6) parts.push({ pts: 25, good: `right-sized for ${seats}` });
   else if (v.capacity <= seats * 2.5) parts.push({ pts: 16, bad: "a little large, may feel empty" });
   else parts.push({ pts: 8, bad: "too large for one conversation" });
-  // Budget: minimum spend should leave room for gifts, print and transport.
-  const share = budget > 0 ? v.minSpend / budget : 1;
-  if (share <= 0.7) parts.push({ pts: 20, good: "minimum spend leaves budget headroom" });
-  else if (share <= 0.85) parts.push({ pts: 13, bad: "minimum spend uses most of the budget" });
-  else if (share <= 1) parts.push({ pts: 6, bad: "minimum spend leaves almost nothing for extras" });
-  else parts.push({ pts: 0, bad: `minimum spend is over budget by ${money(v.minSpend - budget)}` });
+  // Budget: rank on the all-in cost (minimum spend + tax + tip + photographer + print), not the headline minimum.
+  const allIn = allInCost(v.minSpend);
+  const share = budget > 0 ? allIn / budget : 2;
+  if (share <= 0.9) parts.push({ pts: 20, good: `${money(allIn)} all in, inside the budget with headroom` });
+  else if (share <= 1) parts.push({ pts: 15, good: `${money(allIn)} all in, fits the budget` });
+  else if (share <= 1.1) parts.push({ pts: 5, bad: `${money(allIn)} all in, over budget by ${money(allIn - budget)}` });
+  else parts.push({ pts: 0, bad: `${money(allIn)} all in, over budget by ${money(allIn - budget)}` });
   // Noise: one conversation across the table.
   if (v.noise === "Quiet") parts.push({ pts: 25, good: "quiet enough for one conversation" });
   else if (v.noise === "Moderate") parts.push({ pts: 13, bad: "moderate noise, check the room's doors" });

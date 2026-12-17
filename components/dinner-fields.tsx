@@ -8,7 +8,18 @@ import { cn, quarterEndWarning } from "@/lib/utils";
 
 export type DinnerFieldValues = Pick<Dinner, "name" | "topic" | "topicPresetId" | "date" | "time" | "city" | "seats" | "budget" | "audience" | "hostName" | "hostRole" | "hostFirm">;
 
-export function DinnerFields({ value, onChange, idPrefix = "d" }: { value: DinnerFieldValues; onChange: (patch: Partial<DinnerFieldValues>) => void; idPrefix?: string }) {
+export function DinnerFields({
+  value,
+  onChange,
+  idPrefix = "d",
+  lemonEdgeCount = 2,
+}: {
+  value: DinnerFieldValues;
+  onChange: (patch: Partial<DinnerFieldValues>) => void;
+  idPrefix?: string;
+  lemonEdgeCount?: number;
+}) {
+  const guests = Math.max(1, value.seats - lemonEdgeCount);
   const id = (k: string) => `${idPrefix}-${k}`;
   const warning = quarterEndWarning(value.date);
   const isCustom = !value.topicPresetId;
@@ -72,19 +83,30 @@ export function DinnerFields({ value, onChange, idPrefix = "d" }: { value: Dinne
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Seats at the table" htmlFor={id("seats")} hint="Includes the host and LemonEdge attendees. 12 is the sweet spot for one conversation.">
-          <Select id={id("seats")} value={value.seats} onChange={(e) => onChange({ seats: Number(e.target.value) })}>
-            {Array.from({ length: 15 }, (_, i) => i + 6).map((n) => (
-              <option key={n} value={n}>
-                {n} seats
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Budget (USD)" htmlFor={id("budget")}>
-          <Input id={id("budget")} type="number" inputMode="numeric" min={0} step={100} value={value.budget} onChange={(e) => onChange({ budget: Math.max(0, Number(e.target.value) || 0) })} />
-        </Field>
+      <div className="rounded-[10px] border border-brand bg-brand-soft/50 p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-[13px] font-semibold text-ink">Your inputs</p>
+          <p className="text-xs text-ink-muted">Sample values from the case study. Change them and every page recalculates.</p>
+        </div>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <Field label="Finance leaders at the table" htmlFor={id("guests")} hint={`Host included. Plus ${lemonEdgeCount} from LemonEdge = ${guests + lemonEdgeCount} seats.`}>
+            <Input
+              id={id("guests")}
+              type="number"
+              inputMode="numeric"
+              min={4}
+              max={30}
+              value={guests}
+              onChange={(e) => {
+                const n = Math.min(30, Math.max(4, Math.round(Number(e.target.value) || 0)));
+                onChange({ seats: n + lemonEdgeCount });
+              }}
+            />
+          </Field>
+          <Field label="Budget, all in (USD)" htmlFor={id("budget")} hint="Food, wine, tax, tip, photographer and print.">
+            <Input id={id("budget")} type="number" inputMode="numeric" min={0} step={100} value={value.budget} onChange={(e) => onChange({ budget: Math.max(0, Number(e.target.value) || 0) })} />
+          </Field>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

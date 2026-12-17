@@ -12,7 +12,9 @@ import { useWs } from "@/lib/use-ws";
 import { updateWorkspace } from "@/lib/store";
 import { metrics } from "@/lib/selectors";
 import { cn, money, pct } from "@/lib/utils";
-import type { Results } from "@/lib/types";
+import type { Results, Workspace } from "@/lib/types";
+import { targetsOf } from "@/lib/v2";
+import { isUsable } from "@/lib/voices";
 
 export default function ResultsPage() {
   const ws = useWs();
@@ -34,6 +36,8 @@ export default function ResultsPage() {
   return (
     <div>
       <PageHeader title="Results" description="Did the room turn into pipeline? Update meetings and pipeline per guest as they happen. Everything here is entered by you; nothing is pulled from a CRM yet." />
+
+      <TargetsCard ws={ws} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Invites sent" value={m.invited} />
@@ -283,5 +287,56 @@ function Funnel({ stages }: { stages: { label: string; value: number; note: stri
         </li>
       ))}
     </ol>
+  );
+}
+
+function TargetsCard({ ws }: { ws: Workspace }) {
+  const m = metrics(ws);
+  const t = targetsOf(ws.dinner);
+  const opportunities = ws.guests.filter((g) => g.pipeline > 0).length;
+  const quotes = (ws.quotes ?? []).filter(isUsable).length;
+  const coHosts = ws.results.coHosts ?? 0;
+  const rows = [
+    { label: "Meetings in 30 days", actual: m.meetings, target: t.meetings },
+    { label: "Qualified opportunities", actual: opportunities, target: t.opportunities },
+    { label: "Magnet agrees to co-host", actual: coHosts, target: t.coHosts },
+    { label: "Approved quotes", actual: quotes, target: t.quotes, hint: quotes ? undefined : "Gather them on Quotes & posts" },
+  ];
+  return (
+    <Card className="mb-6 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold">Did it lead somewhere? Actual against the targets set on Plan</p>
+        <p className="tabular text-xs text-ink-muted">
+          {money(m.budgetUsed)} spent · {m.meetings ? `${money(m.costPerMeeting)} per meeting` : "no meetings yet"} · {ws.results.impressions.toLocaleString()} content impressions
+        </p>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {rows.map((r) => {
+          const hit = r.actual >= r.target;
+          return (
+            <div key={r.label} className={cn("rounded-[10px] border p-3", hit ? "border-ink bg-brand-soft/60" : "border-line")}>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{r.label}</p>
+              <p className="tabular mt-1 text-2xl font-bold">
+                {r.actual} <span className="text-sm font-medium text-ink-muted">/ {r.target}</span>
+              </p>
+              <p className="text-xs text-ink-muted">{r.hint ?? (hit ? "Target met" : `${r.target - r.actual} to go`)}</p>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <label htmlFor="cohosts" className="text-xs font-semibold text-ink-muted">
+          Co-hosts agreed
+        </label>
+        <Input
+          id="cohosts"
+          type="number"
+          min={0}
+          value={coHosts}
+          onChange={(e) => updateWorkspace((w) => (w.results.coHosts = Math.max(0, Number(e.target.value) || 0)))}
+          className="tabular h-8 w-20"
+        />
+      </div>
+    </Card>
   );
 }

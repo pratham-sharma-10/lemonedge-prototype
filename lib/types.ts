@@ -1,4 +1,5 @@
 // Core data model for Close Table. All state lives client-side in localStorage.
+import type { DinnerCosts, DinnerTargets, Heat, TeamRole } from "./v2";
 
 export type StepId = "plan" | "venue" | "guests" | "seating" | "ops" | "after";
 
@@ -33,8 +34,10 @@ export interface Dinner {
   date: string; // YYYY-MM-DD
   time: string; // HH:MM (24h)
   city: string;
-  seats: number; // total seats at the table, including host and LemonEdge attendees
-  budget: number;
+  seats: number; // total seats at the table: guests (host included) plus LemonEdge attendees
+  budget: number; // all in: food, wine, tax, tip, photographer, print
+  costs?: Partial<DinnerCosts>;
+  targets?: Partial<DinnerTargets>;
   audience: Audience;
   hostName: string;
   hostRole: string;
@@ -127,6 +130,7 @@ export interface Guest {
   recommended?: boolean; // in the recommended invite list (~20)
   inviteDraft?: InviteDraft;
   brief?: GuestBrief;
+  heat?: Heat; // post-dinner debrief
   engagedWithPost: boolean;
   meetingBooked: boolean;
   pipeline: number; // $ influenced
@@ -234,6 +238,7 @@ export interface Results {
   reactions: number;
   comments: number;
   reposts: number;
+  coHosts?: number; // magnets who agreed to co-host the next dinner
 }
 
 /** Everything for one dinner. */
@@ -255,6 +260,7 @@ export interface Workspace {
   testimonialAsk?: ContentPiece<string>;
   followUps: FollowUp[];
   results: Results;
+  team?: TeamRole[];
 }
 
 export interface AppState {

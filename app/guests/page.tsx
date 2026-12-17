@@ -9,6 +9,7 @@ import { Notice, SectionTitle, Spinner } from "@/components/misc";
 import { useToast } from "@/components/toast";
 import { GuestList } from "@/components/guests/guest-list";
 import { SearchStringsPanel } from "@/components/guests/search-strings";
+import { GuestSources } from "@/components/guests/sources";
 import { InviteDrafts } from "@/components/guests/invite-drafts";
 import { useWs } from "@/lib/use-ws";
 import { updateWorkspace } from "@/lib/store";
@@ -112,7 +113,7 @@ export default function GuestsPage() {
 
   return (
     <div>
-      <PageHeader step="guests" ws={ws} title="Find the right twelve" description="Rank the list, mark the recommended mix, and draft personal invites in the host's voice. Invite about 20 to seat the room." />
+      <PageHeader step="guests" ws={ws} title="Find the right twelve" description={`Private equity finance leaders only. Rank the list, mark the recommended mix, and draft personal invites in the host's voice. Invite about ${t.inviteTarget} to seat ${t.guests}.`} />
 
       <div className="mb-4 flex flex-wrap gap-2">
         <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" id="csv-upload" onChange={onFile} />
@@ -163,6 +164,8 @@ export default function GuestsPage() {
         </Notice>
       ) : null}
 
+      <GuestSources />
+
       {ws.guests.length ? (
         <Card className="mb-6 grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
           <div>
@@ -172,7 +175,7 @@ export default function GuestsPage() {
             </p>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft">
               <span>
-                <strong className="tabular text-ink">{recCount("Client")}</strong> happy clients and partners
+                <strong className="tabular text-ink">{recCount("Client")}</strong> customer advocates
               </span>
               <span>
                 <strong className="tabular text-ink">{recCount("Magnet")}</strong> magnets
@@ -182,7 +185,7 @@ export default function GuestsPage() {
               </span>
             </div>
             <p className="mt-1.5 text-xs text-ink-muted">
-              In the room: {t.seatClients} clients, {t.seatProspects} prospects, {t.seatMagnets} magnets. Click any score for the breakdown.
+              In the room: {t.seatClients}, {t.seatMagnets}, {t.seatProspects}. About 1.75 invites per seat covers late declines. Click any score for the breakdown.
             </p>
           </div>
           {recShortlisted.length ? (

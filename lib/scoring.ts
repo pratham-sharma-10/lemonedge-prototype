@@ -119,8 +119,8 @@ export function whyInvite(g: Guest, breakdown: ScoreFactor[]): string {
   if (g.relationship === "Client") {
     const solved = g.signals.find((s) => /^(cut|moved|automated|consolidated|launched|rolled|replaced|reduced|shortened)/i.test(s.trim()));
     return solved
-      ? `Happy client who has done it: ${solved.charAt(0).toLowerCase() + solved.slice(1)}.`
-      : "Happy client and a credible peer voice for the room.";
+      ? `Happy customer who has done it: ${solved.charAt(0).toLowerCase() + solved.slice(1)}.`
+      : "Happy customer and a credible peer voice for the room.";
   }
   if (g.relationship === "Partner") {
     return sig
@@ -150,7 +150,8 @@ export function magnetProfile(g: Guest): number {
 }
 
 export interface MixTargets {
-  guestSeats: number;
+  guests: number; // finance leaders at the table, host included
+  guestSeats: number; // guest seats to fill, host excluded
   inviteTarget: number;
   clients: number;
   magnets: number;
@@ -160,21 +161,30 @@ export interface MixTargets {
   seatMagnets: string;
 }
 
+/**
+ * Targets for the room, from the seat count. About 1.75 invites per seat covers late
+ * declines. In the room: 2 or 3 customer advocates (host included), 2 magnets, the rest prospects.
+ */
 export function mixTargets(seats: number, lemonEdgeCount: number): MixTargets {
-  const guestSeats = Math.max(1, seats - 1 - lemonEdgeCount);
-  const inviteTarget = Math.max(guestSeats, Math.round((guestSeats * 20) / 9));
-  const magnets = guestSeats >= 8 ? 3 : 2;
-  const clients = Math.max(2, Math.round(inviteTarget * 0.2));
+  const guests = Math.max(2, seats - lemonEdgeCount);
+  const guestSeats = guests - 1;
+  const inviteTarget = Math.max(guestSeats, Math.round(guests * 1.75));
+  const seatAdvocates = guests >= 10 ? 3 : 2;
+  const seatMagnets = guests >= 8 ? 2 : 1;
+  const seatProspects = Math.max(0, guests - seatAdvocates - seatMagnets);
+  const clients = seatAdvocates; // invite one spare advocate; the host is already confirmed
+  const magnets = seatMagnets + 1;
   const prospects = Math.max(0, inviteTarget - magnets - clients);
   return {
+    guests,
     guestSeats,
     inviteTarget,
     clients,
     magnets,
     prospects,
-    seatClients: "2 or 3 (the host counts as one)",
-    seatProspects: "6 or 7",
-    seatMagnets: "1 or 2",
+    seatClients: `${seatAdvocates} customer advocates (the host counts as one)`,
+    seatProspects: `${seatProspects} prospects`,
+    seatMagnets: `${seatMagnets} magnet${seatMagnets === 1 ? "" : "s"}`,
   };
 }
 

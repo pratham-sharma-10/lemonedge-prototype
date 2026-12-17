@@ -16,7 +16,9 @@ import { callAI } from "@/lib/actions";
 import { fallbackSharpen } from "@/lib/fallbacks";
 import { toDinnerLite } from "@/lib/lite";
 import { normalizeSeats } from "@/lib/seating";
-import { draftApproval } from "@/lib/utils";
+import { draftApproval, money } from "@/lib/utils";
+import { budgetPlan, guestCount, syncBudget, targetsOf, DEFAULT_TARGETS, type DinnerTargets } from "@/lib/v2";
+import { mixTargets } from "@/lib/scoring";
 import type { SharpenInput, SharpenOutput } from "@/lib/ai-contracts";
 
 export default function PlanPage() {
@@ -29,6 +31,7 @@ export default function PlanPage() {
     updateWorkspace((w) => {
       Object.assign(w.dinner, patch);
       if (patch.seats !== undefined) w.seats = normalizeSeats(w);
+      syncBudget(w);
     });
 
   const sharpen = async () => {
@@ -56,14 +59,15 @@ export default function PlanPage() {
 
   return (
     <div>
-      <PageHeader step="plan" ws={ws} title="Plan the dinner" description="Pick one real pain point, a date clear of quarter-end, and a host who is a respected client CFO. Changes save automatically." />
+      <PageHeader step="plan" ws={ws} title="Plan the dinner" description="Pick one real pain point, a date clear of quarter-end, and a host who is a respected customer CFO. Set the number of guests and the budget; everything else recalculates." />
+      <PlanSummary ws={ws} />
       <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
         <Card>
           <CardHeader>
             <CardTitle>Dinner details</CardTitle>
           </CardHeader>
           <CardContent>
-            <DinnerFields value={d} onChange={onChange} idPrefix="plan" />
+            <DinnerFields value={d} onChange={onChange} idPrefix="plan" lemonEdgeCount={ws.lemonEdgeTeam.length} />
           </CardContent>
         </Card>
 
@@ -152,6 +156,9 @@ export default function PlanPage() {
                       updateWorkspace((w) => {
                         w.lemonEdgeTeam.splice(i, 1);
                         w.seats = w.seats.map((s) => (s.occupant === le.id ? { ...s, occupant: null } : s));
+                        w.dinner.seats -= 1;
+                        w.seats = normalizeSeats(w);
+                        syncBudget(w);
                       })
                     }
                   >
@@ -169,6 +176,9 @@ export default function PlanPage() {
                       let n = 0;
                       while (used.has(`le-${n}`)) n++;
                       w.lemonEdgeTeam.push({ id: `le-${n}`, name: "", role: "LemonEdge" });
+                      w.dinner.seats += 1;
+                      w.seats = normalizeSeats(w);
+                      syncBudget(w);
                     })
                   }
                 >
@@ -179,6 +189,57 @@ export default function PlanPage() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+function PlanSummary({ ws }: { ws: ReturnType<typeof useWs> }) {
+  const plan = budgetPlan(ws.dinner, ws.lemonEdgeTeam.length);
+  const t = mixTargets(ws.dinner.seats, ws.lemonEdgeTeam.length);
+  const targets = targetsOf(ws.dinner);
+  const guests = guestCount(ws);
+  const setTarget = (k: keyof DinnerTargets, v: number) =>
+    updateWorkspace((w) => {
+      w.dinner.targets = { ...DEFAULT_TARGETS, ...(w.dinner.targets ?? {}), [k]: Math.max(0, Math.round(v) || 0) };
+    });
+  const labels: Record<keyof DinnerTargets, string> = { meetings: "Meetings in 30 days", opportunities: "Qualified opportunities", coHosts: "Magnet agrees to co-host", quotes: "Approved quotes" };
+  return (
+    <div className="mb-6 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+      <Card className="p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">What your inputs mean</p>
+        <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Fig label="Seats" value={`${plan.seats}`} hint={`${guests} guests + ${ws.lemonEdgeTeam.length} LemonEdge`} />
+          <Fig label="Invite" value={`${t.inviteTarget}`} hint="about 1.75x, plus a waitlist" />
+          <Fig label="Food and wine" value={money(plan.food)} hint="after tax, tip and extras" />
+          <Fig label="All in per seat" value={money(plan.perSeat)} hint={`${money(plan.perGuest)} per guest`} />
+        </dl>
+        <p className="mt-3 text-xs text-ink-muted">
+          The room: {t.seatClients}, {t.seatMagnets}, {t.seatProspects}.
+        </p>
+      </Card>
+      <Card className="p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Success targets (30 days)</p>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {(Object.keys(labels) as (keyof DinnerTargets)[]).map((k) => (
+            <div key={k}>
+              <label htmlFor={`target-${k}`} className="text-xs font-semibold text-ink-muted">
+                {labels[k]}
+              </label>
+              <Input id={`target-${k}`} type="number" min={0} value={targets[k]} onChange={(e) => setTarget(k, Number(e.target.value))} className="tabular mt-1 h-9" />
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Fig({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div>
+      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{label}</dt>
+      <dd className="tabular mt-0.5 text-xl font-bold">{value}</dd>
+      <dd className="text-[11px] leading-snug text-ink-muted">{hint}</dd>
     </div>
   );
 }

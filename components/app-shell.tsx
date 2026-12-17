@@ -15,9 +15,7 @@ import {
   MapPin,
   Megaphone,
   Menu,
-  Plus,
   RotateCcw,
-  Route,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -162,7 +160,6 @@ function ResetButton({ onDone, full }: { onDone?: () => void; full?: boolean }) 
 }
 
 function DinnerSwitcher({ state, className }: { state: AppState | null; className?: string }) {
-  const router = useRouter();
   if (!state) return <div className={cn("h-10 w-56 rounded-lg bg-surface", className)} />;
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -173,10 +170,6 @@ function DinnerSwitcher({ state, className }: { state: AppState | null; classNam
         id="dinner-switcher"
         value={state.activeId}
         onChange={(e) => {
-          if (e.target.value === "__new") {
-            router.push("/new");
-            return;
-          }
           switchWorkspace(e.target.value);
         }}
         className="h-9 max-w-64 truncate text-[13px] font-semibold"
@@ -186,7 +179,6 @@ function DinnerSwitcher({ state, className }: { state: AppState | null; classNam
             {state.workspaces[id]?.dinner.name || "Untitled dinner"}
           </option>
         ))}
-        <option value="__new">+ New dinner</option>
       </Select>
     </div>
   );
@@ -211,7 +203,7 @@ function NavLinks({ ws, pathname, onNavigate }: { ws: Workspace | null; pathname
   );
   return (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
-      {item("/", "Overview", <House className="size-4 text-ink-muted" aria-hidden />)}
+      {item("/", "Case study", <House className="size-4 text-ink-muted" aria-hidden />)}
       <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Run the dinner</p>
       {STEPS.map((s, i) =>
         item(
@@ -224,7 +216,6 @@ function NavLinks({ ws, pathname, onNavigate }: { ws: Workspace | null; pathname
       <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Measure</p>
       {item("/results", "Results", <ChartColumn className="size-4 text-ink-muted" aria-hidden />)}
       {item("/approvals", "Approvals", <Inbox className="size-4 text-ink-muted" aria-hidden />, ws ? <span className="tabular text-xs font-semibold text-ink-muted">{pendingApprovals(ws).length}</span> : null)}
-      {item("/roadmap", "Roadmap (v2)", <Route className="size-4 text-ink-muted" aria-hidden />)}
     </nav>
   );
 }
@@ -284,7 +275,6 @@ function ShellInner({ hasLogo, logoSrc, children }: { hasLogo: boolean; logoSrc:
   const ws = state ? state.workspaces[state.activeId] ?? null : null;
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = React.useState(false);
-  const router = useRouter();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -338,16 +328,6 @@ function ShellInner({ hasLogo, logoSrc, children }: { hasLogo: boolean; logoSrc:
               <ApprovalsLink ws={ws} />
             </div>
             <DinnerSwitcher state={state} />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setMenuOpen(false);
-                router.push("/new");
-              }}
-            >
-              <Plus aria-hidden /> New dinner
-            </Button>
             <NavLinks ws={ws} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
             <div className="flex flex-wrap gap-2 border-t border-line pt-4">
               <ExportMenu ws={ws} />

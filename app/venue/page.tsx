@@ -17,6 +17,7 @@ import { callAI } from "@/lib/actions";
 import { fallbackRankVenues } from "@/lib/fallbacks";
 import { toDinnerLite } from "@/lib/lite";
 import { cn, draftApproval, money, uid } from "@/lib/utils";
+import { allInCost, costsOf, type DinnerCosts } from "@/lib/v2";
 import type { RankVenuesInput, RankVenuesOutput } from "@/lib/ai-contracts";
 import type { NoiseLevel, PriceBand, Venue, VenueType, WineProgram } from "@/lib/types";
 
@@ -71,18 +72,16 @@ export default function VenuePage() {
   const select = (v: Venue) => {
     updateWorkspace((w) => {
       w.dinner.venueId = v.id;
-      const line = w.budgetLines.find((b) => b.id === "b-venue");
-      if (line) line.amount = v.minSpend;
-      else w.budgetLines.unshift({ id: "b-venue", label: "Venue minimum spend (covers food and wine)", amount: v.minSpend });
     });
-    toast(`${v.name} selected. ${money(v.minSpend)} minimum spend added to the budget.`);
+    const all = allInCost(v.minSpend, costsOf(ws.dinner));
+    toast(`${v.name} selected: ${money(all)} all in at minimum spend.`, all > ws.dinner.budget ? "warning" : "success");
   };
 
   const setF = (k: keyof Filters) => (e: React.ChangeEvent<HTMLSelectElement>) => setFilters((f) => ({ ...f, [k]: e.target.value }));
 
   return (
     <div>
-      <PageHeader step="venue" ws={ws} title="Choose the venue" description="Quiet enough for one conversation, close to Midtown offices, with a wine list these guests will respect.">
+      <PageHeader step="venue" ws={ws} title="Choose the venue" description={`Ranked on all-in cost, not the headline minimum: minimum spend plus tax, tip, photographer and print must fit ${money(d.budget)}. Then quiet, close to Midtown offices, and a wine list these guests will respect.`}>
         <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
           <Plus aria-hidden /> Add venue
         </Button>
@@ -127,6 +126,9 @@ export default function VenuePage() {
                     <p className="text-xs text-ink-muted">
                       {v.neighborhood} · {v.capacity} seats · {money(v.minSpend)} min
                     </p>
+                    <p className="tabular mt-0.5 text-xs font-semibold text-ink-soft">
+                      {money(allInCost(v.minSpend, costsOf(ws.dinner)))} all in · {money(allInCost(v.minSpend, costsOf(ws.dinner)) / (ws.dinner.seats || 1))} per seat
+                    </p>
                     <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">{r.tradeoff}</p>
                     <Button className="mt-3" size="sm" variant={selected ? "subtle" : "dark"} onClick={() => select(v)} disabled={selected}>
                       {selected ? (
@@ -158,7 +160,7 @@ export default function VenuePage() {
           <FilterSelect id="f-noise" label="Noise" value={filters.noise} onChange={setF("noise")} options={NOISE} />
           <FilterSelect id="f-price" label="Price band" value={filters.price} onChange={setF("price")} options={PRICE} />
           <FilterSelect id="f-wine" label="Wine program" value={filters.wine} onChange={setF("wine")} options={WINE} />
-          <FilterSelect id="f-spend" label="Min spend" value={filters.maxSpend} onChange={setF("maxSpend")} options={["5000", "6000", "7500", "9000"]} format={(o) => `Up to ${money(Number(o))}`} />
+          <FilterSelect id="f-spend" label="Min spend" value={filters.maxSpend} onChange={setF("maxSpend")} options={["2500", "3000", "3500", "4000", "5000"]} format={(o) => `Up to ${money(Number(o))}`} />
         </div>
         {activeFilters ? (
           <Button variant="ghost" size="sm" className="mb-3" onClick={() => setFilters(NO_FILTERS)}>
@@ -168,7 +170,7 @@ export default function VenuePage() {
         {filtered.length ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((v) => (
-              <VenueCard key={v.id} v={v} selected={d.venueId === v.id} onSelect={() => select(v)} seats={d.seats} />
+              <VenueCard key={v.id} v={v} selected={d.venueId === v.id} onSelect={() => select(v)} seats={d.seats} budget={d.budget} costs={costsOf(d)} />
             ))}
           </div>
         ) : (
@@ -199,7 +201,7 @@ function FilterSelect({ id, label, value, onChange, options, format }: { id: str
   );
 }
 
-function VenueCard({ v, selected, onSelect, seats }: { v: Venue; selected: boolean; onSelect: () => void; seats: number }) {
+function VenueCard({ v, selected, onSelect, seats, budget, costs }: { v: Venue; selected: boolean; onSelect: () => void; seats: number; budget: number; costs: DinnerCosts }) {
   const toast = useToast();
   const update = (fn: (x: Venue) => void) =>
     updateWorkspace((w) => {
@@ -228,6 +230,9 @@ function VenueCard({ v, selected, onSelect, seats }: { v: Venue; selected: boole
           <span className={cn(v.capacity < seats && "text-danger")}>{v.capacity} seats</span>
         </Spec>
         <Spec label="Minimum spend">{money(v.minSpend)}</Spec>
+        <Spec label="All in (tax, tip, extras)">
+          <span className={cn(allInCost(v.minSpend, costs) > budget && "text-danger")}>{money(allInCost(v.minSpend, costs))}</span>
+        </Spec>
         <Spec icon={<Volume2 aria-hidden />} label="Noise">
           {v.noise}
         </Spec>
@@ -290,7 +295,7 @@ function Spec({ icon, label, children }: { icon?: React.ReactNode; label: string
 
 function AddVenueDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const toast = useToast();
-  const empty = { name: "", type: TYPES[0], neighborhood: "Midtown", capacity: 14, minSpend: 6000, noise: "Quiet" as NoiseLevel, priceBand: "$$$" as PriceBand, wine: "Good" as WineProgram, notes: "" };
+  const empty = { name: "", type: TYPES[0], neighborhood: "Midtown", capacity: 14, minSpend: 3000, noise: "Quiet" as NoiseLevel, priceBand: "$$$" as PriceBand, wine: "Good" as WineProgram, notes: "" };
   const [v, setV] = React.useState(empty);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

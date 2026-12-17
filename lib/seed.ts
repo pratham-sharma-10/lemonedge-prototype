@@ -17,85 +17,86 @@ import { autoSeat } from "./seating";
 import { fallbackFollowUps, fallbackGuestBriefs, fallbackInviteDrafts, fallbackRankVenues, fallbackSharpen } from "./fallbacks";
 import { addDays } from "./utils";
 import { toDinnerLite, toGuestLite } from "./lite";
+import { budgetPlan, defaultTeam, syncBudget } from "./v2";
+import { fallbackGatherQuotes, mergeQuotes, quotePeople } from "./voices";
 
 export const STORAGE_KEY = "close-table:v1";
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 const approvedAt = (iso: string): ApprovalStatus => ({ state: "approved", approvedAt: iso, approvedBy: "Pratham" });
 
 export const SAMPLE_VENUES: Venue[] = [
-  { id: "v-larkspur", name: "The Larkspur Room", type: "Restaurant private room", neighborhood: "Midtown East", capacity: 16, minSpend: 6000, noise: "Quiet", priceBand: "$$$$", wine: "Strong", notes: "", verified: false },
-  { id: "v-aldine", name: "The Aldine Hotel, Library Room", type: "Hotel private dining", neighborhood: "Midtown West", capacity: 18, minSpend: 6000, noise: "Quiet", priceBand: "$$$", wine: "Good", notes: "", verified: false },
-  { id: "v-hollis", name: "Hollis & Vane Club", type: "Members' club", neighborhood: "Flatiron", capacity: 14, minSpend: 7800, noise: "Quiet", priceBand: "$$$$", wine: "Strong", notes: "", verified: false },
-  { id: "v-meridian", name: "Meridian Yard Kitchen", type: "Restaurant private room", neighborhood: "Hudson Yards", capacity: 24, minSpend: 5500, noise: "Moderate", priceBand: "$$$", wine: "Good", notes: "", verified: false },
-  { id: "v-copperfig", name: "Copper Fig", type: "Restaurant private room", neighborhood: "West Village", capacity: 12, minSpend: 4200, noise: "Lively", priceBand: "$$", wine: "Basic", notes: "", verified: false },
-  { id: "v-thornbury", name: "Thornbury House", type: "Members' club", neighborhood: "Upper East Side", capacity: 30, minSpend: 9500, noise: "Moderate", priceBand: "$$$$", wine: "Strong", notes: "", verified: false },
+  { id: "v-larkspur", name: "The Larkspur Room", type: "Restaurant private room", neighborhood: "Midtown East", capacity: 16, minSpend: 3000, noise: "Quiet", priceBand: "$$$", wine: "Strong", notes: "", verified: false },
+  { id: "v-aldine", name: "The Aldine Hotel, Library Room", type: "Hotel private dining", neighborhood: "Midtown West", capacity: 18, minSpend: 3200, noise: "Quiet", priceBand: "$$$", wine: "Good", notes: "", verified: false },
+  { id: "v-hollis", name: "Hollis & Vane Club", type: "Members' club", neighborhood: "Flatiron", capacity: 14, minSpend: 3900, noise: "Quiet", priceBand: "$$$$", wine: "Strong", notes: "", verified: false },
+  { id: "v-meridian", name: "Meridian Yard Kitchen", type: "Restaurant private room", neighborhood: "Hudson Yards", capacity: 24, minSpend: 2600, noise: "Moderate", priceBand: "$$$", wine: "Good", notes: "", verified: false },
+  { id: "v-copperfig", name: "Copper Fig", type: "Restaurant private room", neighborhood: "West Village", capacity: 12, minSpend: 2000, noise: "Lively", priceBand: "$$", wine: "Basic", notes: "", verified: false },
+  { id: "v-thornbury", name: "Thornbury House", type: "Members' club", neighborhood: "Upper East Side", capacity: 30, minSpend: 6500, noise: "Moderate", priceBand: "$$$$", wine: "Strong", notes: "", verified: false },
 ];
 
 type SeedGuest = Omit<Guest, "status" | "engagedWithPost" | "meetingBooked" | "pipeline">;
 
 export const SAMPLE_GUESTS: SeedGuest[] = [
-  // Clients (5)
-  { id: "g-priya", name: "Priya Raman", title: "Chief Financial Officer", firm: "Calder Ridge Capital", firmType: "PE", aumBand: "$5-10B", relationship: "Client", city: "New York", signals: ["Cut quarter-end close from 22 to 9 business days", "Moved LP reporting off spreadsheets"], notes: "Client for two years. Happy to act as a reference." },
-  { id: "g-daniel", name: "Daniel Okafor", title: "Chief Operating Officer", firm: "Bramblewood Partners", firmType: "PE", aumBand: "$1-5B", relationship: "Client", city: "New York", signals: ["Launched an evergreen vehicle last year", "Speaking at a private markets ops conference"], notes: "Runs a monthly NAV process on our platform." },
-  { id: "g-marta", name: "Marta Lindqvist", title: "Head of Fund Accounting", firm: "Lantern Hill Equity", firmType: "PE", aumBand: "$1-5B", relationship: "Client", city: "Boston", signals: ["Automated capital call and distribution notices", "Hiring 2 fund accountants"], notes: "Very detailed; loves process conversations." },
+  // Customers (5), from the customer roster
+  { id: "g-priya", name: "Priya Raman", title: "Chief Financial Officer", firm: "Calder Ridge Capital", firmType: "PE", aumBand: "$5-10B", relationship: "Client", city: "New York", signals: ["Cut quarter-end close from 22 to 9 business days", "Moved LP reporting off spreadsheets"], notes: "Customer for two years. Happy to act as a reference." },
   { id: "g-james", name: "James Whitaker", title: "Chief Financial Officer", firm: "Saltmarsh Capital", firmType: "PE", aumBand: "$10-25B", relationship: "Client", city: "New York", signals: ["Consolidated three fund administrators into one", "Posted about LP reporting on LinkedIn"], notes: "Strong views on administrator oversight." },
-  { id: "g-grace", name: "Grace Liu", title: "Fund Controller", firm: "Oakfen Equity", firmType: "PE", aumBand: "<$1B", relationship: "Client", city: "New York", signals: ["Closed Fund II in Q1"], notes: "" },
-  // Partners (3)
-  { id: "g-tomasz", name: "Tomasz Wierzbicki", title: "Managing Director", firm: "Halyard Fund Administration", firmType: "Fund admin", aumBand: "$25B+", relationship: "Partner", city: "New York", signals: ["Speaking at a private markets ops conference", "Sits on a fund administration industry association board"], notes: "Implementation partner. Well known across the GP community." },
-  { id: "g-hannah", name: "Hannah Brooks", title: "Head of Client Service", firm: "Bellwether Fund Services", firmType: "Fund admin", aumBand: "$10-25B", relationship: "Partner", city: "New York", signals: ["Rolling out a new client data portal"], notes: "" },
-  { id: "g-rafael", name: "Rafael Costa", title: "Partner", firm: "Quarry Lane Fund Services", firmType: "Fund admin", aumBand: "$5-10B", relationship: "Partner", city: "Stamford", signals: ["Works with more than 40 GPs on outsourced fund accounting"], notes: "" },
-  // Prospects (16)
-  { id: "g-marcus", name: "Marcus Hale", title: "Chief Financial Officer", firm: "Northgate Partners", firmType: "PE", aumBand: "$10-25B", relationship: "Prospect", city: "New York", signals: ["Closed Fund IV ($2.1B) in Q1", "Posted about quarter-end close on LinkedIn"], notes: "Team stretched after the fund close." },
+  { id: "g-marta", name: "Marta Lindqvist", title: "Head of Fund Finance", firm: "Lantern Hill Equity", firmType: "PE", aumBand: "$1-5B", relationship: "Client", city: "Boston", signals: ["Automated capital call and distribution notices", "Hiring 2 fund accountants"], notes: "Very detailed; loves process conversations." },
+  { id: "g-daniel", name: "Daniel Okafor", title: "Chief Operating Officer", firm: "Bramblewood Partners", firmType: "PE", aumBand: "$1-5B", relationship: "Client", city: "New York", signals: ["Launched an evergreen vehicle last year"], notes: "Advocated for us last quarter, so rotated out this time." },
+  { id: "g-grace", name: "Grace Liu", title: "Fund Controller", firm: "Oakfen Equity", firmType: "PE", aumBand: "<$1B", relationship: "Client", city: "New York", signals: ["Closed Fund II in Q1"], notes: "Account on watch; Customer Success to check in first." },
+  // Prospects (17), private equity only
   { id: "g-sofia", name: "Sofia Marchetti", title: "Founding Partner", firm: "Kestrel Point Partners", firmType: "PE", aumBand: "$25B+", relationship: "Prospect", city: "New York", signals: ["Speaking at a private markets ops conference", "Sits on an industry association board"], notes: "Widely respected industry voice. Others will say yes if she does." },
   { id: "g-robert", name: "Robert Ashdown", title: "Managing Partner", firm: "Ironbark Partners", firmType: "PE", aumBand: "$25B+", relationship: "Prospect", city: "Greenwich", signals: ["Launching an evergreen vehicle", "Keynote at a private wealth forum"], notes: "Widely respected; rarely accepts vendor invitations." },
+  { id: "g-victoria", name: "Victoria Hensley", title: "Chief Financial Officer", firm: "Blackmere Partners", firmType: "PE", aumBand: "$25B+", relationship: "Prospect", city: "New York", signals: ["Sits on the board of a private equity CFO association", "Keynote at a fund finance conference"], notes: "Introduced by a LemonEdge investor. Peers say yes when she does." },
+  { id: "g-marcus", name: "Marcus Hale", title: "Chief Financial Officer", firm: "Northgate Partners", firmType: "PE", aumBand: "$10-25B", relationship: "Prospect", city: "New York", signals: ["Closed Fund IV ($2.1B) in Q1", "Posted about quarter-end close on LinkedIn"], notes: "Team stretched after the fund close. Open opportunity in the CRM." },
   { id: "g-aisha", name: "Aisha Patel", title: "Chief Financial Officer", firm: "Meridian Crest Capital", firmType: "PE", aumBand: "$5-10B", relationship: "Prospect", city: "New York", signals: ["New CFO in last 6 months", "Hiring 2 fund accountants"], notes: "Inherited a spreadsheet-heavy close." },
   { id: "g-ben", name: "Ben Carver", title: "Chief Operating Officer", firm: "Starling Gate Partners", firmType: "PE", aumBand: "$1-5B", relationship: "Prospect", city: "New York", signals: ["Reviewing its fund administrator", "Said at a conference their close takes 25+ business days"], notes: "" },
-  { id: "g-natalie", name: "Natalie Ford", title: "Chief Financial Officer", firm: "Wrenfield Family Office", firmType: "Family office", aumBand: "$1-5B", relationship: "Prospect", city: "New York", signals: ["Posted about LP reporting on LinkedIn"], notes: "" },
-  { id: "g-kenji", name: "Kenji Mori", title: "Head of Fund Accounting", firm: "Granite Bay Partners", firmType: "PE", aumBand: "$5-10B", relationship: "Prospect", city: "New York", signals: ["Hiring 2 fund accountants", "Moving the close off legacy spreadsheets"], notes: "Curious about AI controls." },
-  { id: "g-olivia", name: "Olivia Grant", title: "Chief Financial Officer", firm: "Tidewater Growth", firmType: "VC", aumBand: "$1-5B", relationship: "Prospect", city: "New York", signals: ["Closed Fund III in Q4"], notes: "" },
-  { id: "g-samuel", name: "Samuel Reyes", title: "Chief Financial Officer", firm: "Copperleaf Equity", firmType: "PE", aumBand: "$5-10B", relationship: "Prospect", city: "New York", signals: ["Launching an evergreen vehicle", "New COO in last 6 months"], notes: "" },
+  { id: "g-kenji", name: "Kenji Mori", title: "Head of Fund Finance", firm: "Granite Bay Partners", firmType: "PE", aumBand: "$5-10B", relationship: "Prospect", city: "New York", signals: ["Hiring 2 fund accountants", "Moving the close off legacy spreadsheets"], notes: "Curious about AI controls." },
   { id: "g-elena", name: "Elena Petrova", title: "Chief Operating Officer", firm: "Fernhill Capital", firmType: "PE", aumBand: "$10-25B", relationship: "Prospect", city: "New York", signals: ["Speaking at a private markets ops conference on AI in fund operations"], notes: "" },
-  { id: "g-david", name: "David Lindgren", title: "Fund Controller", firm: "Westbrook Hollow Capital", firmType: "PE", aumBand: "<$1B", relationship: "Prospect", city: "Jersey City", signals: ["Posted about quarter-end close on LinkedIn"], notes: "" },
-  { id: "g-chloe", name: "Chloe Bennett", title: "Chief Financial Officer", firm: "Pinecrest Family Office", firmType: "Family office", aumBand: "<$1B", relationship: "Prospect", city: "New York", signals: ["Exploring co-investment reporting"], notes: "" },
-  { id: "g-arjun", name: "Arjun Mehta", title: "Head of Finance", firm: "Redfern Credit Partners", firmType: "PE", aumBand: "$1-5B", relationship: "Prospect", city: "New York", signals: ["Closed Fund II ($900M) in Q2", "Hiring 2 fund accountants"], notes: "Private credit; loan-level data is the pain." },
+  { id: "g-samuel", name: "Samuel Reyes", title: "Chief Financial Officer", firm: "Copperleaf Equity", firmType: "PE", aumBand: "$5-10B", relationship: "Prospect", city: "New York", signals: ["Launching an evergreen vehicle", "New COO in last 6 months"], notes: "Moved up from the waitlist a week out." },
+  { id: "g-arjun", name: "Arjun Mehta", title: "Finance Director", firm: "Redfern Credit Partners", firmType: "PE", aumBand: "$1-5B", relationship: "Prospect", city: "New York", signals: ["Closed Fund II ($900M) in Q2", "Hiring 2 fund accountants"], notes: "Private credit; loan-level data is the pain." },
   { id: "g-laura", name: "Laura Kim", title: "Chief Financial Officer", firm: "Summit Arch Partners", firmType: "PE", aumBand: "$10-25B", relationship: "Prospect", city: "New York", signals: ["New CFO in last 6 months", "Posted about LP reporting on LinkedIn"], notes: "" },
   { id: "g-thomas", name: "Thomas Avery", title: "Chief Operating Officer", firm: "Ashcombe Capital", firmType: "PE", aumBand: "$5-10B", relationship: "Prospect", city: "New York", signals: ["Reviewing its fund administrator"], notes: "" },
-  { id: "g-isabel", name: "Isabel Moreno", title: "VP Finance", firm: "Larchmont Seed", firmType: "VC", aumBand: "<$1B", relationship: "Prospect", city: "New York", signals: ["Joined from an audit practice"], notes: "" },
+  { id: "g-natalie", name: "Natalie Ford", title: "Finance Director", firm: "Wrenfield Capital", firmType: "PE", aumBand: "$1-5B", relationship: "Prospect", city: "New York", signals: ["Posted about LP reporting on LinkedIn"], notes: "" },
+  { id: "g-olivia", name: "Olivia Grant", title: "Chief Financial Officer", firm: "Tidewater Equity Partners", firmType: "PE", aumBand: "$1-5B", relationship: "Prospect", city: "New York", signals: ["Closed Fund III in Q4"], notes: "" },
+  { id: "g-david", name: "David Lindgren", title: "Fund Controller", firm: "Westbrook Hollow Capital", firmType: "PE", aumBand: "<$1B", relationship: "Prospect", city: "Jersey City", signals: ["Posted about quarter-end close on LinkedIn"], notes: "" },
+  { id: "g-chloe", name: "Chloe Bennett", title: "Chief Operating Officer", firm: "Pinecrest Equity", firmType: "PE", aumBand: "<$1B", relationship: "Prospect", city: "New York", signals: ["Exploring co-investment reporting"], notes: "" },
+  { id: "g-isabel", name: "Isabel Moreno", title: "Finance Director", firm: "Larchmont Capital", firmType: "PE", aumBand: "<$1B", relationship: "Prospect", city: "New York", signals: ["Joined from an audit practice"], notes: "" },
 ];
 
 const SAMPLE_STATUS: Record<string, GuestStatus> = {
+  // 11 guests attended, plus the host: 12 finance leaders.
   "g-priya": "Attended",
   "g-james": "Attended",
   "g-sofia": "Attended",
+  "g-victoria": "Attended",
   "g-marcus": "Attended",
   "g-aisha": "Attended",
   "g-ben": "Attended",
   "g-kenji": "Attended",
   "g-elena": "Attended",
-  "g-marta": "Attended",
+  "g-samuel": "Attended", // from the waitlist
+  "g-arjun": "Attended",
+  "g-marta": "Declined",
   "g-laura": "Declined", // accepted, then cancelled the week before
-  "g-daniel": "Declined",
   "g-robert": "Declined",
   "g-natalie": "Declined",
   "g-olivia": "Declined",
   "g-thomas": "Declined",
-  "g-tomasz": "Declined",
-  "g-samuel": "Waitlist",
-  "g-arjun": "Waitlist",
-  "g-hannah": "Waitlist",
-  "g-david": "Invited",
+  "g-david": "Waitlist",
+  "g-chloe": "Waitlist",
   "g-grace": "Invited",
-  "g-rafael": "Shortlisted",
-  "g-chloe": "Shortlisted",
-  "g-isabel": "Shortlisted",
+  "g-isabel": "Invited",
+  "g-daniel": "Shortlisted",
 };
 
-const SAMPLE_RESULTS: Record<string, { meeting?: boolean; pipeline?: number; engaged?: boolean }> = {
-  "g-marcus": { meeting: true, pipeline: 240000 },
-  "g-aisha": { meeting: true, pipeline: 180000 },
-  "g-ben": { meeting: true, pipeline: 150000 },
-  "g-kenji": { meeting: true, pipeline: 120000 },
+const SAMPLE_RESULTS: Record<string, { meeting?: boolean; pipeline?: number; engaged?: boolean; heat?: "Hot" | "Warm" | "Cold" }> = {
+  "g-marcus": { meeting: true, pipeline: 240000, heat: "Hot" },
+  "g-aisha": { meeting: true, pipeline: 180000, heat: "Hot" },
+  "g-ben": { meeting: true, heat: "Warm" },
+  "g-kenji": { meeting: true, heat: "Warm" },
+  "g-elena": { heat: "Warm" },
+  "g-arjun": { heat: "Warm" },
+  "g-samuel": { heat: "Cold" },
   "g-natalie": { engaged: true },
   "g-thomas": { engaged: true },
   "g-chloe": { engaged: true },
@@ -114,7 +115,9 @@ Who said what (my memory, not quotes)
 - Ben (Starling Gate): frustrated with their administrator's turnaround times; considering bringing some work back in-house.
 - Kenji (Granite Bay): asked the most questions about AI and audit controls; skeptical but curious.
 - Elena (Fernhill): speaking at an ops conference next month on AI in fund operations; wants peer examples.
-- Marta (Lantern Hill, client): automated capital call and distribution notices last year; said the hardest part was agreeing one data format with the administrator.
+- Victoria (Blackmere): pushed the room on what "done" means for a close; offered to co-host the next one.
+- Arjun (Redfern Credit): loan-level data is the bottleneck in private credit; wants to compare notes.
+- Samuel (Copperleaf): quiet most of the night; launching an evergreen vehicle next year.
 - James (Saltmarsh, client): explained consolidating three administrators into one; strong voice on administrator oversight.
 - Sofia (Kestrel Point): set the tone early; said the best finance teams decide what not to report.
 
@@ -123,7 +126,8 @@ Follow-up threads
 - Aisha: interested in how others sequenced the close fix against hiring.
 - Ben: would value a peer call with James on administrator oversight.
 - Kenji: asked for anything written on AI controls in fund accounting.
-- Elena: wants anonymized examples for her talk.`;
+- Elena: wants anonymized examples for her talk.
+- Victoria: happy to co-host Vol. 2 on LP reporting.`;
 
 /** Fictional thank-you replies and one feedback form, pasted into "Quotes & posts". */
 export const SAMPLE_REPLIES = `From: Priya Raman
@@ -176,6 +180,9 @@ export const CHECKLIST_LABELS = [
   "Place cards printed",
   "Waitlist ready",
   "LemonEdge attendees briefed with guest one-pagers",
+  "Photo consent collected at RSVP",
+  "Gift and hospitality policy checked by Finance",
+  "Each guest's question printed on their place card",
 ];
 
 export function defaultChecklist(doneCount = 0): ChecklistItem[] {
@@ -184,13 +191,15 @@ export function defaultChecklist(doneCount = 0): ChecklistItem[] {
 
 export function defaultRunOfShow(): RunOfShowItem[] {
   return [
-    { id: "r-0", time: "6:45pm", label: "LemonEdge arrives; check room, place cards, wine" },
-    { id: "r-1", time: "7:00pm", label: "Arrivals and drinks" },
-    { id: "r-2", time: "7:30pm", label: "Seated; 2-minute welcome from LemonEdge" },
-    { id: "r-3", time: "7:35pm", label: "Host opens with a 5-minute story" },
-    { id: "r-4", time: "7:40pm", label: "Conversation, guided by the host's 3 questions" },
-    { id: "r-5", time: "9:15pm", label: "Closing question around the table" },
-    { id: "r-6", time: "9:30pm", label: "Close; cars arranged for guests who want them" },
+    { id: "r-0", time: "6:30pm", label: "Photographer shoots the room set: table, place cards, menus (no people)" },
+    { id: "r-1", time: "6:45pm", label: "LemonEdge arrives; check place cards (each with the guest's own question) and wine" },
+    { id: "r-2", time: "7:00pm", label: "Arrivals and drinks; photos only of guests who said yes" },
+    { id: "r-3", time: "7:30pm", label: "Seated; 2-minute welcome from the executive sponsor, no slides" },
+    { id: "r-4", time: "7:35pm", label: "The one-number opener: days to close, written down and read out unnamed" },
+    { id: "r-5", time: "7:40pm", label: "Host's 5-minute story, then the 3 questions" },
+    { id: "r-6", time: "9:15pm", label: "Closing question around the table" },
+    { id: "r-7", time: "9:30pm", label: "Optional group photo; close" },
+    { id: "r-8", time: "Next day 9am", label: "\"What the table said\" card and consented photos to every guest" },
   ];
 }
 
@@ -201,8 +210,9 @@ export function blankWorkspace(dinner: Dinner, opts: { venues?: Venue[]; guests?
     guests: opts.guests ?? [],
     lemonEdgeTeam: defaultLemonEdgeTeam(),
     seats: Array.from({ length: Math.max(4, dinner.seats) }, (_, i) => ({ position: i, occupant: i === 0 ? "host" : null })),
-    budgetLines: defaultBudgetLines(),
+    budgetLines: budgetPlan(dinner, 2).lines,
     checklist: defaultChecklist(),
+    team: defaultTeam(),
     runOfShow: defaultRunOfShow(),
     notes: "",
     followUps: [],
@@ -225,8 +235,8 @@ export function sampleDinner(): Dinner {
     date: "2027-04-22",
     time: "19:00",
     city: "New York",
-    seats: 12,
-    budget: 9000,
+    seats: 14, // 12 finance leaders (host included) + 2 from LemonEdge
+    budget: 5000,
     audience: "Mixed",
     hostName: "Eleanor Whitcombe",
     hostRole: "Chief Financial Officer",
@@ -258,6 +268,7 @@ export function sampleWorkspace(): Workspace {
       ...g,
       signals: [...g.signals],
       status: SAMPLE_STATUS[g.id] ?? "Shortlisted",
+      heat: r.heat,
       engagedWithPost: !!r.engaged,
       meetingBooked: !!r.meeting,
       pipeline: r.pipeline ?? 0,
@@ -295,20 +306,22 @@ export function sampleWorkspace(): Workspace {
     ...ws0,
     guests,
     venueRanking: { items: ranking.ranked, source: "template", approval: approvedAt("2027-02-26T17:15:00.000Z") },
-    budgetLines: [
-      { id: "b-venue", label: "Venue minimum spend (covers food and wine)", amount: 6000 },
-      { id: "b-food", label: "Food and wine above minimum", amount: 900 },
-      { id: "b-gifts", label: "Gifts and sends", amount: 1100 },
-      { id: "b-print", label: "Printing and place cards", amount: 150 },
-      { id: "b-transport", label: "Transport", amount: 450 },
-      { id: "b-other", label: "Other", amount: 200 },
-    ],
     checklist: defaultChecklist(10),
     notes: SAMPLE_NOTES,
     replies: SAMPLE_REPLIES,
-    results: { impressions: 18400, reactions: 312, comments: 41, reposts: 27 },
+    results: { impressions: 18400, reactions: 312, comments: 41, reposts: 27, coHosts: 1 },
+    team: defaultTeam(),
   };
+  syncBudget(ws);
   ws.seats = autoSeat(ws);
+  // Quotes found in the sample replies, so Results can count approved quotes.
+  const gathered = fallbackGatherQuotes({
+    notes: SAMPLE_NOTES,
+    replies: SAMPLE_REPLIES,
+    people: quotePeople(ws).map((p) => ({ id: p.id, name: p.name, title: p.title, firm: p.firm })),
+  });
+  let qn = 0;
+  ws.quotes = mergeQuotes([], gathered.quotes, () => `q-${qn++}`).quotes;
 
   // Follow-ups for attendees: 2 approved and done, 7 drafts waiting for approval.
   const attended = guests.filter((g) => g.status === "Attended");

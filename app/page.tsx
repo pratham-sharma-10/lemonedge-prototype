@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Inbox, MapPin, Plus, RotateCcw, TriangleAlert, UserRound, Users, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, Inbox, MapPin, RotateCcw, SlidersHorizontal, TriangleAlert, UserRound, Users, Wallet } from "lucide-react";
+import { CaseStudy } from "@/components/case-study";
+import { guestCount } from "@/lib/v2";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -22,19 +24,22 @@ export default function OverviewPage() {
   const pending = pendingApprovals(ws);
   const approvedSteps = STEPS.filter((s) => stepStatus(ws, s.id) === "Approved").length;
   const nextStep = STEPS.find((s) => stepStatus(ws, s.id) !== "Approved");
+  const guests = guestCount(ws);
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Plan the room. Fill the next one.</p>
-          <h1 className="headline-dot mt-2 text-[28px] font-extrabold leading-tight tracking-tight md:text-[36px]">{d.name || "Untitled dinner"}</h1>
-          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">One executive dinner, end to end: topic and guests, seating and logistics, then the conversation turned into content, follow-up and pipeline.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Case study · Close Table v2</p>
+          <h1 className="headline-dot mt-2 text-[28px] font-extrabold leading-tight tracking-tight md:text-[36px]">
+            {guests} private equity finance leaders, {d.city || "New York"}, {money(d.budget)} all in
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">The answers to the five questions, each linked to the screen that does the work. Change the guests or budget on Plan and every number here updates.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="primary">
-            <Link href="/new">
-              <Plus aria-hidden /> New dinner
+            <Link href="/plan">
+              <SlidersHorizontal aria-hidden /> Change inputs
             </Link>
           </Button>
           <Button
@@ -44,10 +49,12 @@ export default function OverviewPage() {
               toast("Sample dinner loaded");
             }}
           >
-            <RotateCcw aria-hidden /> Load sample dinner
+            <RotateCcw aria-hidden /> Reset sample
           </Button>
         </div>
       </div>
+
+      <CaseStudy ws={ws} />
 
       {m.meetings > 0 || m.pipeline > 0 ? (
         <Link
@@ -96,9 +103,9 @@ export default function OverviewPage() {
               <span className="text-ink-muted">{venue ? venue.name : "Venue not chosen"}</span>
             </Info>
             <Info icon={<Users aria-hidden />} label="Seats">
-              {d.seats} at the table
+              {guests} guests + {ws.lemonEdgeTeam.length} LemonEdge
               <br />
-              <span className="text-ink-muted">{d.audience} audience</span>
+              <span className="text-ink-muted">{d.seats} seats, {d.audience.toLowerCase()} audience</span>
             </Info>
             <Info icon={<Wallet aria-hidden />} label="Budget">
               {money(d.budget)}
@@ -112,10 +119,10 @@ export default function OverviewPage() {
             </Info>
           </dl>
           <ul className="mt-auto flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line bg-surface/60 px-5 py-3 text-xs font-medium text-ink-soft">
-            <li>Hosted by a client CFO, not sales</li>
+            <li>Hosted by a customer CFO, not sales</li>
             <li>Chatham House Rule</li>
             <li>2-minute welcome, no slides, no pitch</li>
-            <li>Invite about 20 to seat 12</li>
+            <li>Invite about {Math.round(guests * 1.75)} to seat {guests}</li>
           </ul>
         </Card>
 

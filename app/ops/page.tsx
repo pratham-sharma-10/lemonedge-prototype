@@ -19,6 +19,8 @@ import { fallbackGuestBriefs } from "@/lib/fallbacks";
 import { toDinnerLite, toGuestLite } from "@/lib/lite";
 import { metrics } from "@/lib/selectors";
 import { cn, draftApproval, money, uid } from "@/lib/utils";
+import { budgetPlan, costsOf, syncBudget, type DinnerCosts } from "@/lib/v2";
+import { TeamCard, MomentsCard, PhotoCard, RisksCard } from "@/components/ops-v2";
 import type { GuestBriefInput, GuestBriefOutput } from "@/lib/ai-contracts";
 import type { Guest } from "@/lib/types";
 
@@ -27,7 +29,14 @@ export default function OpsPage() {
   const toast = useToast();
   const m = metrics(ws);
   const [loading, setLoading] = React.useState(false);
-  const over = m.budgetUsed > m.budget;
+  const plan = budgetPlan(ws.dinner, ws.lemonEdgeTeam.length);
+  const costs = costsOf(ws.dinner);
+  const venue = ws.venues.find((v) => v.id === ws.dinner.venueId);
+  const setCost = (k: keyof DinnerCosts, v: number) =>
+    updateWorkspace((w) => {
+      w.dinner.costs = { ...costsOf(w.dinner), [k]: Math.max(0, v || 0) };
+      syncBudget(w);
+    });
   const done = ws.checklist.filter((c) => c.done).length;
   const accepted = ws.guests.filter((g) => g.status === "Accepted" || g.status === "Attended").sort((a, b) => (b.score?.total ?? 0) - (a.score?.total ?? 0));
   const pendingBriefs = accepted.filter((g) => g.brief?.approval.state === "draft");
@@ -48,67 +57,56 @@ export default function OpsPage() {
 
   return (
     <div>
-      <PageHeader step="ops" ws={ws} title="Event ops" description="The light-touch logistics: budget, the checklist that protects the evening, the run of show, and one-pagers so LemonEdge attendees know who they are sitting with." />
+      <PageHeader step="ops" ws={ws} title="Event ops" description="Who does what internally, the all-in budget, what makes the night memorable, the run of show, photo consent, and one-pagers so LemonEdge attendees know who they are sitting with." />
+      <div className="mb-6">
+        <TeamCard ws={ws} />
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Budget</CardTitle>
-            <CardDescription>Selecting a venue sets its minimum spend here automatically.</CardDescription>
+            <CardTitle>Budget, all in</CardTitle>
+            <CardDescription>Built backwards from {money(m.budget)}: fixed costs first, then the most food and wine that still fits once tax and tip are added.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <div className="mb-1.5 flex items-baseline justify-between text-sm">
                 <span className="font-semibold">
-                  <span className="tabular">{money(m.budgetUsed)}</span> <span className="font-normal text-ink-muted">of {money(m.budget)}</span>
+                  <span className="tabular">{money(plan.total)}</span> <span className="font-normal text-ink-muted">of {money(m.budget)}</span>
                 </span>
-                <span className={cn("tabular text-xs font-semibold", over ? "text-danger" : "text-ink-muted")}>{over ? `${money(m.budgetUsed - m.budget)} over` : `${money(m.budget - m.budgetUsed)} left`}</span>
+                <span className={cn("tabular text-xs font-semibold", plan.total > m.budget ? "text-danger" : "text-ink-muted")}>{plan.total > m.budget ? `${money(plan.total - m.budget)} over` : `${money(m.budget - plan.total)} left`}</span>
               </div>
-              <Progress value={m.budgetUsed} max={m.budget || 1} tone={over ? "danger" : m.budgetUsed / (m.budget || 1) > 0.9 ? "warning" : "brand"} label="Budget used" className="h-2.5" />
+              <Progress value={plan.total} max={m.budget || 1} tone={plan.total > m.budget ? "danger" : "brand"} label="Budget planned" className="h-2.5" />
             </div>
             <ul className="divide-y divide-line rounded-[10px] border border-line">
-              {ws.budgetLines.map((b, i) => (
-                <li key={b.id} className="flex items-center gap-2 px-3 py-2">
-                  {b.id.startsWith("b-custom") ? (
-                    <>
-                      <label htmlFor={`bl-label-${b.id}`} className="sr-only">
-                        Line name
-                      </label>
-                      <Input id={`bl-label-${b.id}`} value={b.label} onChange={(e) => updateWorkspace((w) => (w.budgetLines[i].label = e.target.value))} className="h-8 flex-1 text-sm" />
-                    </>
-                  ) : (
-                    <label htmlFor={`bl-${b.id}`} className="flex-1 text-sm">
-                      {b.label}
-                    </label>
-                  )}
-                  <div className="relative w-28 shrink-0">
-                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-ink-muted">$</span>
-                    <Input
-                      id={`bl-${b.id}`}
-                      aria-label={b.id.startsWith("b-custom") ? "Amount" : undefined}
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      step={50}
-                      value={b.amount || ""}
-                      placeholder="0"
-                      onChange={(e) => updateWorkspace((w) => (w.budgetLines[i].amount = Math.max(0, Number(e.target.value) || 0)))}
-                      className="tabular h-8 pl-6 text-right text-sm"
-                    />
-                  </div>
-                  {b.id.startsWith("b-custom") ? (
-                    <Button variant="ghost" size="icon" aria-label={`Remove ${b.label}`} onClick={() => updateWorkspace((w) => w.budgetLines.splice(i, 1))}>
-                      <Trash2 aria-hidden />
-                    </Button>
-                  ) : null}
+              {plan.lines.map((b) => (
+                <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <span>{b.label}</span>
+                  <span className="tabular font-semibold">{money(b.amount)}</span>
                 </li>
               ))}
+              <li className="flex items-center justify-between gap-3 bg-surface/60 px-3 py-2 text-sm font-bold">
+                <span>Total</span>
+                <span className="tabular">{money(plan.total)}</span>
+              </li>
             </ul>
-            <Button variant="outline" size="sm" onClick={() => updateWorkspace((w) => w.budgetLines.push({ id: uid("b-custom"), label: "New line", amount: 0 }))}>
-              <Plus aria-hidden /> Add line
-            </Button>
+            {venue ? (
+              <Notice tone={venue.minSpend > plan.food ? "warning" : "brand"} icon={<ShieldCheck aria-hidden />}>
+                {venue.name}: minimum spend {money(venue.minSpend)}.{" "}
+                {venue.minSpend > plan.food ? `That is ${money(venue.minSpend - plan.food)} more than the food and wine allowance. Pick another venue or raise the budget.` : `Fits inside the ${money(plan.food)} food and wine allowance (${money(plan.food / plan.seats)} a head).`}
+              </Notice>
+            ) : null}
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Assumptions (edit)</p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <CostInput id="c-tax" label="Tax %" value={+(costs.taxRate * 100).toFixed(3)} step={0.125} onChange={(v) => setCost("taxRate", v / 100)} />
+                <CostInput id="c-tip" label="Tip %" value={Math.round(costs.tipRate * 100)} step={1} onChange={(v) => setCost("tipRate", v / 100)} />
+                <CostInput id="c-photo" label="Photographer $" value={costs.photographer} step={50} onChange={(v) => setCost("photographer", v)} />
+                <CostInput id="c-print" label="Print $" value={costs.print} step={10} onChange={(v) => setCost("print", v)} />
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
-              <Stat label="Cost per seat" value={money(m.costPerSeat)} hint={`${m.seats} seats`} />
+              <Stat label="Cost per seat" value={money(plan.perSeat)} hint={`${plan.seats} seats incl. LemonEdge`} />
               <Stat label="Cost per meeting" value={m.meetings ? money(m.costPerMeeting) : "n/a"} hint={m.meetings ? `${m.meetings} meetings booked` : "Shown after results come in"} />
             </div>
           </CardContent>
@@ -168,6 +166,12 @@ export default function OpsPage() {
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <MomentsCard />
+        <PhotoCard />
+        <RisksCard />
       </div>
 
       <section className="mt-10">
@@ -262,5 +266,16 @@ function BriefCard({ g }: { g: Guest }) {
         <p className="mt-3 text-sm text-ink-muted">No one-pager yet. Click Write one-pagers.</p>
       )}
     </Card>
+  );
+}
+
+function CostInput({ id, label, value, step, onChange }: { id: string; label: string; value: number; step: number; onChange: (v: number) => void }) {
+  return (
+    <div>
+      <label htmlFor={id} className="text-xs font-semibold text-ink-muted">
+        {label}
+      </label>
+      <Input id={id} type="number" min={0} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="tabular mt-1 h-9" />
+    </div>
   );
 }

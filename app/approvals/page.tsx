@@ -29,7 +29,7 @@ export default function ApprovalsPage() {
 
   return (
     <div>
-      <PageHeader title="Approvals" description="Every AI draft waits here until a human approves it. Approving marks it ready to send; nothing is ever sent from this app.">
+      <PageHeader title="Approvals" description="Every AI draft waits here until a human approves it. Approving marks it ready to send. Nothing sends automatically: you copy it or open it in your own email.">
         {items.length > 1 ? (
           <Button
             variant="dark"

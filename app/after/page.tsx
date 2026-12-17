@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, CircleAlert, CircleCheck, Gift, Lock, Megaphone, Sparkles, Users } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Gift, Lock, Mail, Megaphone, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox, Input, Label, Select, Textarea } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import { recommendMix, rulesScore } from "@/lib/scoring";
 import { addDays, cn, draftApproval, firstName, formatDate, nextSafeThursday, uid } from "@/lib/utils";
 import type { ContentPackInput, ContentPackOutput, FollowUpsInput, FollowUpsOutput } from "@/lib/ai-contracts";
 import type { ContentPack, FollowUp, FollowUpOwner, Guest, Workspace } from "@/lib/types";
+import { followUpTimeline, mailtoHref, segmentFor, type Heat } from "@/lib/v2";
 
 const NOTES_TEMPLATE = `Themes
 -
@@ -403,9 +404,12 @@ function FollowUpsTab({ ws, attended }: { ws: Workspace; attended: Guest[] }) {
           </Button>
         </div>
       </div>
+      <TimelinePanel ws={ws} />
+      <DebriefPanel ws={ws} />
       <Notice tone="warning" icon={<Gift aria-hidden />} className="mb-4">
         {GIFT_POLICY}
       </Notice>
+      <h3 className="mb-3 text-base font-semibold">T+2 to 3: personal notes, one per attendee</h3>
       {ws.followUps.length ? (
         <div className="grid gap-4 lg:grid-cols-2">
           {ws.followUps.map((f, i) => (
@@ -489,8 +493,105 @@ function FollowUpCard({ f, index, g, overdue }: { f: FollowUp; index: number; g?
         </label>
         <div className="flex gap-2">
           <CopyButton text={f.salesNote} label="Copy note" />
+          {f.approval.state === "approved" ? (
+            <Button asChild variant="outline" size="sm">
+              <a href={mailtoHref(`Following up on Thursday${g ? `, ${g.name.split(" ")[0]}` : ""}`, f.salesNote)}>
+                <Mail aria-hidden /> Open in email
+              </a>
+            </Button>
+          ) : null}
           <ApproveButton approvalKey={`followup:${f.id}`} approval={f.approval} />
         </div>
+      </div>
+    </Card>
+  );
+}
+
+function TimelinePanel({ ws }: { ws: Workspace }) {
+  const steps = followUpTimeline(ws.dinner.date);
+  return (
+    <Card className="mb-4 p-4">
+      <p className="text-sm font-semibold">After the dinner: what happens, when, and who owns it</p>
+      <ol className="mt-3 grid gap-3 md:grid-cols-5">
+        {steps.map((s) => (
+          <li key={s.when} className="rounded-[10px] border border-line p-3">
+            <p className="tabular text-sm font-bold">{s.when}</p>
+            <p className="tabular text-[11px] text-ink-muted">{formatDate(s.date, "short")} · {s.owner}</p>
+            <p className="mt-1.5 text-[13px] leading-snug text-ink-soft">{s.what}</p>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+function DebriefPanel({ ws }: { ws: Workspace }) {
+  const invited = ws.guests.filter((g) => g.status !== "Shortlisted");
+  const order = (g: Guest) => (g.status === "Attended" ? 0 : 1);
+  const rows = [...invited].sort((a, b) => order(a) - order(b) || (b.score?.total ?? 0) - (a.score?.total ?? 0));
+  const setHeat = (id: string, heat: Heat) =>
+    updateWorkspace((w) => {
+      const g = w.guests.find((x) => x.id === id);
+      if (g) g.heat = heat;
+    });
+  const counts = rows.reduce<Record<string, number>>((a, g) => {
+    const k = segmentFor(g).label;
+    a[k] = (a[k] ?? 0) + 1;
+    return a;
+  }, {});
+  return (
+    <Card className="mb-6 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold">Debrief: the morning after, LemonEdge attendees mark each prospect hot, warm or cold</p>
+        <p className="text-xs text-ink-muted">{Object.entries(counts).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(" · ")}</p>
+      </div>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead>
+            <tr className="border-b border-line text-left text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              <th className="py-2 pr-3">Guest</th>
+              <th className="py-2 pr-3">Debrief</th>
+              <th className="py-2 pr-3">Segment</th>
+              <th className="py-2">Next step</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((g) => {
+              const seg = segmentFor(g);
+              const canHeat = g.status === "Attended" && g.relationship === "Prospect" && g.mixRole !== "Magnet";
+              return (
+                <tr key={g.id} className="align-top">
+                  <td className="py-2 pr-3">
+                    <p className="font-semibold leading-snug">{g.name}</p>
+                    <p className="text-xs text-ink-muted">
+                      {g.title}, {g.firm}
+                    </p>
+                  </td>
+                  <td className="py-2 pr-3">
+                    {canHeat ? (
+                      <>
+                        <label htmlFor={`heat-${g.id}`} className="sr-only">
+                          Debrief for {g.name}
+                        </label>
+                        <Select id={`heat-${g.id}`} value={g.heat ?? "Warm"} onChange={(e) => setHeat(g.id, e.target.value as Heat)} className="h-8 w-24 text-sm">
+                          <option>Hot</option>
+                          <option>Warm</option>
+                          <option>Cold</option>
+                        </Select>
+                      </>
+                    ) : (
+                      <span className="text-xs text-ink-muted">{g.status === "Attended" ? "n/a" : g.status}</span>
+                    )}
+                  </td>
+                  <td className="py-2 pr-3">
+                    <Badge variant={seg.key === "hot" ? "brand" : seg.key === "customer" || seg.key === "magnet" ? "dark" : "neutral"}>{seg.label}</Badge>
+                  </td>
+                  <td className="py-2 text-ink-soft">{seg.action}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </Card>
   );
@@ -624,7 +725,7 @@ function NextDinnerTab({ ws }: { ws: Workspace }) {
               <Checkbox className="mt-0.5" checked={bringClients} onChange={(e) => setBringClients(e.target.checked)} />
               <span>
                 Bring back this dinner&apos;s {clientVoices.length} client voices
-                <span className="block text-xs text-ink-muted">{clientVoices.map((c) => firstName(c.name)).join(", ")}. Prospects sit best next to a happy client.</span>
+                <span className="block text-xs text-ink-muted">{clientVoices.map((c) => firstName(c.name)).join(", ")}. Prospects sit best next to a happy customer.</span>
               </span>
             </label>
           ) : null}

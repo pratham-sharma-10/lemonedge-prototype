@@ -82,7 +82,7 @@ export default function SeatingPage() {
   return (
     <div>
       <div className="no-print">
-        <PageHeader step="seating" ws={ws} title="Seat the room" description="Host at the head, magnets beside the host, every prospect next to a happy client, LemonEdge spread out, and never two people from the same firm side by side." />
+        <PageHeader step="seating" ws={ws} title="Seat the room" description="Host at the head, magnets beside the host, every prospect next to a happy customer, LemonEdge spread out, and never two people from the same firm side by side." />
 
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <Button
@@ -337,7 +337,7 @@ function Legend() {
   const items = [
     { label: "Host", cls: "border-ink bg-ink" },
     { label: "LemonEdge", cls: "border-brand bg-brand" },
-    { label: "Happy client", cls: "border-success/40 bg-success-soft" },
+    { label: "Happy customer", cls: "border-success/40 bg-success-soft" },
     { label: "Magnet", cls: "border-ink bg-brand-soft" },
     { label: "Prospect", cls: "border-line bg-white" },
   ];

@@ -17,7 +17,7 @@ export async function POST(req: Request) {
 
 Dinner: ${json({ seats: input.dinner.seats, budget: input.dinner.budget, city: input.dinner.city })}
 
-Criteria, in order of weight: fits the seat count without feeling empty; minimum spend leaves room in the budget for gifts, printing and transport; quiet enough for one table-wide conversation; near Midtown or Hudson Yards offices; strength of the wine program (these guests notice the wine list).
+Criteria, in order of weight: fits the seat count without feeling empty; the all-in cost (minimum spend plus 8.875% NYC tax, 20% tip, a $500 photographer and $54 print) fits inside the all-in budget; quiet enough for one table-wide conversation; near Midtown or Hudson Yards offices; strength of the wine program (these guests notice the wine list).
 
 Use only the facts given. These are sample venues; do not add details about them.
 

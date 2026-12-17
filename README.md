@@ -21,7 +21,7 @@ The app opens on a pre-loaded sample: *The Close Table, Vol. 1: Getting quarter-
    **Quotes & posts (+15s).** "Guests reply after the dinner. I paste their replies, click *Gather quotes*, and every quotable line lands in a bank with the guest's own permission next to it: named, anonymous, ask first, or do not use. Points from my notes come in as table insights that are never named. I pick quotes and get a LinkedIn post, an X post, a carousel and quote cards. If a named guest would sit next to their own table insight, approval is blocked."
 5. **Results (10s).** "Invited to accepted to attended to meetings. $2,200 per meeting. And the people who declined or engaged with the post become the next invite list: *Start next dinner with these*."
 
-Every step also works for a fresh dinner: **+ New dinner** in the header (or *New dinner* on the overview).
+Change the guests or budget on Plan and every step recalculates. *Reset sample* on the case study page restores the sample.
 
 ---
 
@@ -107,7 +107,7 @@ To add or change variables later: Project, Settings, Environment Variables, then
 
 | Screen | What it does |
 | --- | --- |
-| Overview | Dinner card, 6-step tracker, key numbers, quarter-end warning, New dinner / Load sample |
+| Case study | The five answers plus How I used AI, assumptions, dinner card, 6-step tracker, key numbers |
 | 1. Plan | Dinner details, 5 topic presets, *Sharpen the topic* (title, 3 questions, closing question), LemonEdge attendees |
 | 2. Venue | Filters, 6 fictional venues with *My notes* and *Sample: verify* / *Verified by me*, add venue, *Rank for this dinner* (top 3 with tradeoff), *Select venue* adds the minimum spend to the budget |
 | 3. Guests | CSV upload with validation and a template, 24 fictional guests, fit score with breakdown, recommended mix, statuses, search strings, invite drafts in the host's voice |
@@ -116,7 +116,6 @@ To add or change variables later: Project, Settings, Environment Variables, then
 | 6. After the dinner | Notes (off the record), content pack (LinkedIn, X thread, video hooks, host quote request) with rule checks; **Quotes & posts**: gather quotes from replies, feedback forms and notes, a quote bank with per-guest permission, a testimonial request email, and posts from approved quotes (LinkedIn, X, carousel, quote cards); follow-ups per attendee, next invite list and *Start next dinner with these* |
 | Results | Funnel, acceptance and show rate, meetings and pipeline per guest, content engagement, cost per meeting |
 | Approvals | Every draft waiting for approval, with Review and Approve |
-| Roadmap (v2) | What comes next |
 
 Also: **Export** (guest list CSV, content pack Markdown) and **Reset demo data** in the header. State is saved in your browser (localStorage); there is no database and no login.
 
@@ -127,17 +126,18 @@ All under `app/api/ai/*`, each with a zod schema for structured output and a det
 
 ---
 
-## Roadmap (v2)
+## Version 2: the case study
 
-1. Vendor and staffing management
-2. Exec posts for the CGO and CEO, in their own voice
-3. Brand voice checker
-4. Gift and entertainment policy checks per firm
-5. Pipedrive two-way sync
-6. Conference planner
-7. Competitive monitoring digest
+The brief: host 12 senior finance leaders from private equity firms at a dinner in New York, $5,000 all in. Version 2 answers its five questions inside the app.
 
----
+- **Inputs you type in.** On Plan, set the number of finance leaders (host included) and the all-in budget. Defaults are the case study: 12 guests plus 2 from LemonEdge (14 seats) and $5,000. Seats, invite target (about 1.75x), guest mix, budget split, venue fit, cost per seat and success targets all recalculate.
+- **All-in budget.** Event ops builds the budget backwards: photographer ($500) and print ($54) first, then the most food and wine that fits once NYC tax (8.875%) and a 20% tip are added. $5,000 = $3,450 food and wine + $306 tax + $690 tip + $500 + $54. Tax, tip, photographer and print are editable.
+- **Venues ranked on all-in cost**, not the headline minimum spend.
+- **Guests:** private equity only. A sample roster of 27 customers (19 in North America) suggests 2 or 3 customer advocates; magnets are never customers. A "Where the guests come from" card explains the sources: CRM, Sales Navigator, warm intros.
+- **Team:** who does what internally, with owners and dates. **Five memorable moments**, **photo consent and shot list**, and **risks with a plan B**.
+- **After the dinner:** a T+1 to T+30 timeline, a per-guest debrief (hot, warm, cold) that sets each guest's next step, and "Open in email" on approved follow-ups (opens your own mail app; nothing sends automatically).
+- **Results:** actual against targets (meetings, opportunities, co-host, approved quotes), cost per meeting, content reach.
+- **Removed:** the Roadmap page (now a short "What's next" box) and the New dinner page (upload a CSV on Guests instead).
 
 ## Decisions I made
 
