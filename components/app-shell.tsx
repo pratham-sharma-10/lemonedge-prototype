@@ -317,10 +317,6 @@ function ShellInner({ hasLogo, logoSrc, children }: { hasLogo: boolean; logoSrc:
       <div className="flex flex-1">
         <aside className="no-print sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col justify-between overflow-y-auto border-r border-line px-3 py-5 lg:flex">
           <NavLinks ws={ws} pathname={pathname} />
-          <div className="mt-6 rounded-[10px] bg-surface p-3 text-xs leading-relaxed text-ink-soft">
-            <p className="font-semibold text-ink">AI drafts. A human approves.</p>
-            <p className="mt-1">Nothing is marked ready to send until Pratham approves it. Nothing is ever sent from this app.</p>
-          </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-8">
