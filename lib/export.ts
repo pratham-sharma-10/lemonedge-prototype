@@ -59,6 +59,20 @@ export function contentPackMarkdown(ws: Workspace): string {
     });
     lines.push(`## Host quote request (${status(c.hostQuote.approval)})`, "", c.hostQuote.value, "");
   }
+  const quotes = ws.quotes ?? [];
+  if (quotes.length) {
+    lines.push("## Quote bank", "");
+    for (const q of quotes) lines.push(`- (${q.kind}, ${q.permission}${q.origin ? `, from ${q.origin.toLowerCase()}` : ""}) ${q.text}`);
+    lines.push("");
+  }
+  const sp = ws.socialPosts;
+  if (sp) {
+    lines.push(`## Quote post: LinkedIn (${status(sp.linkedin.approval)})`, "", sp.linkedin.value, "");
+    lines.push(`## Quote post: X (${status(sp.x.approval)})`, "", sp.x.value, "");
+    lines.push(`## Quote post: carousel (${status(sp.carousel.approval)})`, "");
+    sp.carousel.value.forEach((c, i) => lines.push(`${i + 1}. ${c.replace(/\n/g, " / ")}`));
+    lines.push("");
+  }
   if (ws.followUps.length) {
     lines.push("## Follow-ups", "");
     for (const f of ws.followUps) {

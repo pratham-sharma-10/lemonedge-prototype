@@ -13,6 +13,7 @@ import { SourceBadge } from "@/components/ai-status";
 import { CopyButton } from "@/components/copy-button";
 import { EmptyState, Notice, Spinner } from "@/components/misc";
 import { RoleBadge } from "@/components/guests/guest-list";
+import { VoicesTab } from "@/components/after/voices-tab";
 import { useToast } from "@/components/toast";
 import { useWs } from "@/lib/use-ws";
 import { addWorkspace, updateWorkspace, useAppState } from "@/lib/store";
@@ -39,7 +40,7 @@ Follow-up threads
 
 const GIFT_POLICY = "Check the firm's gift and entertainment policy before sending. Many cap gifts at about $100 or ban them, and some need pre-approval.";
 
-type TabId = "content" | "followups" | "next";
+type TabId = "content" | "voices" | "followups" | "next";
 
 export default function AfterPage() {
   return (
@@ -52,7 +53,7 @@ export default function AfterPage() {
 function AfterInner() {
   const ws = useWs();
   const params = useSearchParams();
-  const initial = (["content", "followups", "next"] as TabId[]).find((t) => t === params.get("tab")) ?? "content";
+  const initial = (["content", "voices", "followups", "next"] as TabId[]).find((t) => t === params.get("tab")) ?? "content";
   const [tab, setTab] = React.useState<TabId>(initial);
   // Follow in-app links such as /after?tab=followups while already on this page.
   const [seenParam, setSeenParam] = React.useState(initial);
@@ -62,15 +63,22 @@ function AfterInner() {
   }
   const attended = ws.guests.filter((g) => g.status === "Attended");
   const openFollowUps = ws.followUps.filter((f) => !f.done).length;
+  const attendeeCount = attended.length ? attended.length + (ws.dinner.hostName.trim() ? 1 : 0) : Math.max(1, ws.dinner.seats - ws.lemonEdgeTeam.length);
+  const usableQuotes = (ws.quotes ?? []).filter((q) => q.permission === "Named" || q.permission === "Anonymous").length;
 
   return (
     <div>
-      <PageHeader step="after" ws={ws} title="After the dinner" description="Turn your own notes into a content pack, follow up with every attendee within two weeks, and start the next invite list." />
+      <PageHeader step="after" ws={ws} title="After the dinner" description="Turn your notes into a content pack, turn what guests said into posts, follow up with every attendee within two weeks, and start the next invite list." />
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabId)}>
         <TabsList className="mb-5 w-full sm:w-auto">
           <TabsTrigger value="content" className="flex-1 sm:flex-none">
             <span className="sm:hidden">Content</span>
             <span className="hidden sm:inline">Notes &amp; content</span>
+          </TabsTrigger>
+          <TabsTrigger value="voices" className="flex-1 sm:flex-none">
+            <span className="sm:hidden">Quotes</span>
+            <span className="hidden sm:inline">Quotes &amp; posts</span>
+            {usableQuotes ? <span className="tabular ml-1.5 hidden text-ink-muted sm:inline">{usableQuotes}</span> : null}
           </TabsTrigger>
           <TabsTrigger value="followups" className="flex-1 sm:flex-none">
             Follow-ups{ws.followUps.length ? <span className="tabular ml-1.5 text-ink-muted">{openFollowUps}</span> : null}
@@ -82,6 +90,9 @@ function AfterInner() {
         </TabsList>
         <TabsContent value="content">
           <ContentTab ws={ws} attendedCount={attended.length} />
+        </TabsContent>
+        <TabsContent value="voices">
+          <VoicesTab ws={ws} attendeeCount={attendeeCount} />
         </TabsContent>
         <TabsContent value="followups">
           <FollowUpsTab ws={ws} attended={attended} />

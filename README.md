@@ -18,6 +18,7 @@ The app opens on a pre-loaded sample: *The Close Table, Vol. 1: Getting quarter-
 2. **Guests (15s).** "Every guest gets a fit score out of 100 with the reason. Click a score for the breakdown. The recommended mix is 2 to 3 happy clients, 6 to 7 prospects and 1 to 2 magnets. Invite about 20 to seat 12. Invites are drafted in the host's voice, and nothing goes out until I approve it."
 3. **Seating (10s).** "Auto-seat follows the rules: host at the head, magnets beside the host, every prospect next to a happy client, LemonEdge spread out, never two people from the same firm side by side. Click any seat for *why here*. Drag to swap."
 4. **After the dinner (15s).** "The dinner is off the record, so these are my own notes. One click: LinkedIn post, X thread, three video hooks and a quote request for the host. No guest or firm names, checked in code. Then a follow-up per attendee, owned by Sales, Marketing or the host, offering a guide or an intro, never a demo."
+   **Quotes & posts (+15s).** "Guests reply after the dinner. I paste their replies, click *Gather quotes*, and every quotable line lands in a bank with the guest's own permission next to it: named, anonymous, ask first, or do not use. Points from my notes come in as table insights that are never named. I pick quotes and get a LinkedIn post, an X post, a carousel and quote cards. If a named guest would sit next to their own table insight, approval is blocked."
 5. **Results (10s).** "Invited to accepted to attended to meetings. $2,200 per meeting. And the people who declined or engaged with the post become the next invite list: *Start next dinner with these*."
 
 Every step also works for a fresh dinner: **+ New dinner** in the header (or *New dinner* on the overview).
@@ -112,7 +113,7 @@ To add or change variables later: Project, Settings, Environment Variables, then
 | 3. Guests | CSV upload with validation and a template, 24 fictional guests, fit score with breakdown, recommended mix, statuses, search strings, invite drafts in the host's voice |
 | 4. Seating | Visual round table, auto-seat rules, *Why here*, drag or tap to swap, printable name cards |
 | 5. Event ops | Budget vs total, cost per seat and per meeting, 10-item checklist, editable run of show, guest one-pagers |
-| 6. After the dinner | Notes (off the record), content pack (LinkedIn, X thread, video hooks, host quote request) with rule checks, follow-ups per attendee, next invite list and *Start next dinner with these* |
+| 6. After the dinner | Notes (off the record), content pack (LinkedIn, X thread, video hooks, host quote request) with rule checks; **Quotes & posts**: gather quotes from replies, feedback forms and notes, a quote bank with per-guest permission, a testimonial request email, and posts from approved quotes (LinkedIn, X, carousel, quote cards); follow-ups per attendee, next invite list and *Start next dinner with these* |
 | Results | Funnel, acceptance and show rate, meetings and pipeline per guest, content engagement, cost per meeting |
 | Approvals | Every draft waiting for approval, with Review and Approve |
 | Roadmap (v2) | What comes next |
@@ -122,7 +123,7 @@ Also: **Export** (guest list CSV, content pack Markdown) and **Reset demo data**
 ### AI routes
 
 All under `app/api/ai/*`, each with a zod schema for structured output and a deterministic template fallback:
-`sharpen-topic`, `rank-venues`, `score-guests`, `invite-draft`, `guest-brief`, `content-pack`, `follow-ups` (plus `status` for the badge).
+`sharpen-topic`, `rank-venues`, `score-guests`, `invite-draft`, `guest-brief`, `content-pack`, `gather-quotes`, `quote-posts`, `follow-ups` (plus `status` for the badge).
 
 ---
 
@@ -142,6 +143,7 @@ All under `app/api/ai/*`, each with a zod schema for structured output and a det
 
 - **"12 seats" means the whole table.** The host and LemonEdge attendees sit at it too. With 2 LemonEdge seats that leaves 9 guest seats, which is why the sample has 9 attendees. The recommended mix and the "invite about 20" target scale from the guest seats.
 - **The host counts as a client.** The sample seats 3 client voices (2 guests plus the host), 1 magnet and 5 prospects, which fits "2 to 3 clients, 6 to 7 prospects, 1 to 2 magnets" at a 12-seat table.
+- **Testimonials are not table talk.** Chatham House covers what was said at the table, so table insights are never named, whatever anyone ticks. A testimonial about the evening itself can be named, but only with the guest's written permission, recorded next to the quote. The credit line is built in code from that permission; the AI is told to use it as given and never decides who is named. Testimonials gathered by the AI must appear word for word in the pasted replies, or they are dropped.
 - **The sample shows a finished dinner.** Vol. 1 is pre-filled through results so every screen has something to show. Steps 1 to 5 are approved, and 7 post-dinner follow-ups are left as drafts on purpose so the approvals counter is live. The content pack is not pre-generated so *Generate* is the moment in the demo.
 - **Scoring is rules-based and transparent.** Six factors (seniority 25, firm type 15, AUM 15, signals 20, topic fit 15, relationship 10). Live AI can rescore, but must return the same six-factor breakdown so the "why" stays explainable.
 - **Seating is a deterministic search,** not AI. Magnets are pinned beside the host; then a pairwise-swap search with fixed restarts minimises penalties (same firm adjacent, LemonEdge adjacent, prospect without a client neighbour, same firm type adjacent). Same input, same table.

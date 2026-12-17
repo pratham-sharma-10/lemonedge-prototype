@@ -9,7 +9,9 @@ export type AIFeature =
   | "invite-draft"
   | "guest-brief"
   | "content-pack"
-  | "follow-ups";
+  | "follow-ups"
+  | "gather-quotes"
+  | "quote-posts";
 
 export type DinnerLite = Pick<
   Dinner,
@@ -127,6 +129,44 @@ export const followUpsSchema = z.object({
   ),
 });
 export type FollowUpsOutput = z.infer<typeof followUpsSchema>;
+
+/* Quotes & posts */
+
+export interface GatherQuotesInput {
+  notes: string;
+  replies: string;
+  people: { id: string; name: string; title: string; firm: string }[]; // attendees plus the host (id "host")
+}
+export const gatherQuotesSchema = z.object({
+  quotes: z.array(
+    z.object({
+      text: z.string().describe("Testimonials: the guest's exact words. Insights: a short paraphrase of the point from the notes"),
+      personId: z.string().describe("The id of the person, or an empty string if unknown"),
+      kind: z.enum(["Testimonial", "Insight"]),
+      origin: z.enum(["Reply", "Feedback form", "Notes"]),
+      permission: z.enum(["Ask first", "Named", "Anonymous", "Do not use"]),
+      permissionNote: z.string().describe("The guest's own words about how the quote may be used, or an empty string"),
+    }),
+  ),
+});
+export type GatherQuotesOutput = {
+  quotes: { text: string; personId: string; kind: "Testimonial" | "Insight"; origin: "Reply" | "Feedback form" | "Notes"; permission: "Ask first" | "Named" | "Anonymous" | "Do not use"; permissionNote: string }[];
+};
+
+export interface QuotePostsInput {
+  dinner: DinnerLite;
+  /** Only quotes with permission. `attribution` is fixed by the app; the model must use it as given. */
+  quotes: { id: string; text: string; attribution: string; kind: "Testimonial" | "Insight" }[];
+  themes: string[];
+  forbidden: string[];
+  attendeeCount: number;
+}
+export const quotePostsSchema = z.object({
+  linkedin: z.string().describe("LinkedIn post, max 1,300 characters"),
+  x: z.string().describe("One X post, max 270 characters"),
+  carousel: z.array(z.string()).describe("5 to 7 short slide texts for a LinkedIn carousel"),
+});
+export type QuotePostsOutput = z.infer<typeof quotePostsSchema>;
 
 export interface AIResponse<T> {
   data: T;

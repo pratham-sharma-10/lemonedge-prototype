@@ -17,6 +17,11 @@ function setApprovalByKey(ws: Workspace, key: string, value: ApprovalStatus) {
   } else if (kind === "content" && ws.contentPack) {
     const piece = ws.contentPack[id as "linkedin" | "xThread" | "videoHooks" | "hostQuote"];
     if (piece) piece.approval = value;
+  } else if (kind === "social" && ws.socialPosts) {
+    const piece = ws.socialPosts[id as "linkedin" | "x" | "carousel"];
+    if (piece) piece.approval = value;
+  } else if (key === "ask:testimonial" && ws.testimonialAsk) {
+    ws.testimonialAsk.approval = value;
   } else if (kind === "followup") {
     const f = ws.followUps.find((x) => x.id === id);
     if (f) f.approval = value;

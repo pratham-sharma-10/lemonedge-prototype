@@ -91,6 +91,13 @@ export function pendingApprovals(ws: Workspace): PendingApproval[] {
     if (isDraft(c.videoHooks.approval)) out.push({ key: "content:videoHooks", label: "Video hooks", detail: `${c.videoHooks.value.length} hooks`, href: "/after" });
     if (isDraft(c.hostQuote.approval)) out.push({ key: "content:hostQuote", label: "Host quote request", detail: "Note to the host", href: "/after" });
   }
+  if (ws.socialPosts) {
+    const s = ws.socialPosts;
+    if (isDraft(s.linkedin.approval)) out.push({ key: "social:linkedin", label: "Quote post: LinkedIn", detail: s.linkedin.value.split("\n")[0], href: "/after?tab=voices" });
+    if (isDraft(s.x.approval)) out.push({ key: "social:x", label: "Quote post: X", detail: s.x.value.slice(0, 90), href: "/after?tab=voices" });
+    if (isDraft(s.carousel.approval)) out.push({ key: "social:carousel", label: "Quote post: carousel", detail: `${s.carousel.value.length} slides`, href: "/after?tab=voices" });
+  }
+  if (isDraft(ws.testimonialAsk?.approval)) out.push({ key: "ask:testimonial", label: "Testimonial request email", detail: "Asks attendees for a line about the evening", href: "/after?tab=voices" });
   for (const f of ws.followUps) {
     if (isDraft(f.approval)) {
       const g = ws.guests.find((x) => x.id === f.guestId);

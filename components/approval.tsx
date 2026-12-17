@@ -28,7 +28,7 @@ export function ApprovalPill({ approval, className }: { approval?: ApprovalStatu
 }
 
 /** Approve / revert control for one AI output, addressed by its approval key. */
-export function ApproveButton({ approvalKey, approval, label = "Approve", size = "sm" }: { approvalKey: string; approval?: ApprovalStatus; label?: string; size?: "sm" | "md" }) {
+export function ApproveButton({ approvalKey, approval, label = "Approve", size = "sm", blockedReason }: { approvalKey: string; approval?: ApprovalStatus; label?: string; size?: "sm" | "md"; blockedReason?: string }) {
   const toast = useToast();
   if (!approval) return null;
   if (approval.state === "approved") {
@@ -41,6 +41,8 @@ export function ApproveButton({ approvalKey, approval, label = "Approve", size =
   return (
     <Button
       size={size}
+      disabled={!!blockedReason}
+      title={blockedReason}
       onClick={() => {
         approve(approvalKey);
         toast("Approved. Marked ready to send.");

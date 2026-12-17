@@ -199,6 +199,36 @@ export interface FollowUp {
   approval: ApprovalStatus;
 }
 
+/* ----------------------------- Quotes & posts ----------------------------- */
+
+/**
+ * Testimonial: what a guest said about the evening itself (can be named, with written permission).
+ * Insight: a point made at the table. Chatham House: always used without a name.
+ */
+export type QuoteKind = "Testimonial" | "Insight";
+export type QuoteOrigin = "Reply" | "Feedback form" | "Notes" | "Added by hand";
+export type QuotePermission = "Ask first" | "Named" | "Anonymous" | "Do not use";
+
+export interface VoiceQuote {
+  id: string;
+  text: string;
+  guestId?: string; // a guest id, "host", or undefined when unknown
+  kind: QuoteKind;
+  origin: QuoteOrigin;
+  permission: QuotePermission;
+  permissionNote?: string; // the guest's own words about how to use it
+  selected: boolean;
+}
+
+export interface SocialPosts {
+  quoteIds: string[];
+  linkedin: ContentPiece<string>;
+  x: ContentPiece<string>;
+  carousel: ContentPiece<string[]>;
+  source: OutputSource;
+  generatedAt: string;
+}
+
 export interface Results {
   impressions: number;
   reactions: number;
@@ -219,6 +249,10 @@ export interface Workspace {
   runOfShow: RunOfShowItem[];
   notes: string;
   contentPack?: ContentPack;
+  replies?: string; // pasted thank-you replies and feedback-form answers
+  quotes?: VoiceQuote[];
+  socialPosts?: SocialPosts;
+  testimonialAsk?: ContentPiece<string>;
   followUps: FollowUp[];
   results: Results;
 }

@@ -16,6 +16,8 @@ const GROUPS: { prefix: string; title: string }[] = [
   { prefix: "invite:", title: "Invites" },
   { prefix: "brief:", title: "Guest one-pagers" },
   { prefix: "content:", title: "Content pack" },
+  { prefix: "ask:", title: "Testimonial request" },
+  { prefix: "social:", title: "Quotes & posts" },
   { prefix: "followup:", title: "Follow-ups" },
 ];
 

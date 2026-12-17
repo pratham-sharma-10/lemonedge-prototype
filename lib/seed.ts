@@ -19,7 +19,7 @@ import { addDays } from "./utils";
 import { toDinnerLite, toGuestLite } from "./lite";
 
 export const STORAGE_KEY = "close-table:v1";
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 const approvedAt = (iso: string): ApprovalStatus => ({ state: "approved", approvedAt: iso, approvedBy: "Pratham" });
 
@@ -124,6 +124,28 @@ Follow-up threads
 - Ben: would value a peer call with James on administrator oversight.
 - Kenji: asked for anything written on AI controls in fund accounting.
 - Elena: wants anonymized examples for her talk.`;
+
+/** Fictional thank-you replies and one feedback form, pasted into "Quotes & posts". */
+export const SAMPLE_REPLIES = `From: Priya Raman
+Thank you again for Thursday, and for seating me next to Marcus. "The most useful two hours I have spent with peers this year, mostly because nobody was trying to sell me anything." Happy for you to use that with my name.
+
+From: Aisha Patel
+Thank you both. "I walked in thinking our close problem was unique to us. I walked out with a plan and two people to call." Fine to quote me, but please let me see the post first.
+
+From: Marcus Hale
+Great evening, and thanks for the introduction to Priya. "It felt like a working session with peers, not a vendor dinner." Please keep me anonymous if you share anything.
+
+From: Kenji Mori
+"Rare to hear CFOs be this candid about what is not working." Please keep this between us for now; our compliance team is strict about public comments.
+
+From: Ben Carver
+Thanks for having me. Good wine, good people. Talk soon.
+
+Feedback form
+Q: What was most useful about the evening?
+A: Hearing how other CFOs keep a human review step around AI before it touches anything the auditors see.
+Q: May we quote you anonymously?
+A: Yes`;
 
 export function defaultLemonEdgeTeam(): LemonEdgeAttendee[] {
   return [
@@ -283,6 +305,7 @@ export function sampleWorkspace(): Workspace {
     ],
     checklist: defaultChecklist(10),
     notes: SAMPLE_NOTES,
+    replies: SAMPLE_REPLIES,
     results: { impressions: 18400, reactions: 312, comments: 41, reposts: 27 },
   };
   ws.seats = autoSeat(ws);
