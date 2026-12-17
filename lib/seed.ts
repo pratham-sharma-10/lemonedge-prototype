@@ -19,7 +19,7 @@ import { addDays } from "./utils";
 import { toDinnerLite, toGuestLite } from "./lite";
 
 export const STORAGE_KEY = "close-table:v1";
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 const approvedAt = (iso: string): ApprovalStatus => ({ state: "approved", approvedAt: iso, approvedBy: "Pratham" });
 
@@ -149,7 +149,7 @@ A: Yes`;
 
 export function defaultLemonEdgeTeam(): LemonEdgeAttendee[] {
   return [
-    { id: "le-0", name: "Pratham Sharma", role: "Field Marketing, North America" },
+    { id: "le-0", name: "Pratham Sharma", role: "Marketing Associate, North America" },
     { id: "le-1", name: "Jordan Ellery (sample)", role: "Sales Director, North America" },
   ];
 }
